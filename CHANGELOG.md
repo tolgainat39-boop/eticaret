@@ -9,3 +9,4 @@
 - Ekip erişimi, personel 2FA ve rol denetim kaydı.
 - Kategori, ürün ve varyasyon yönetimi, stok hareketleri, yayındaki ürün kataloğu ve SKU araması.
 - Üye/misafir sepeti, güncel fiyat ve stok denetimi, ürün canonical ve sitemap.
+- Kontrollü CLI kurulum betiği ve mağaza şeması doğrulaması.

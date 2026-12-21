@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: python3 .agents/scripts/validate-skills.py
+      - run: bash -n install.sh
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'

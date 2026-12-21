@@ -134,6 +134,17 @@ class FoundationTest extends TestCase
         $this->post(route('password.update'), $data)->assertSessionHasErrors('email');
     }
 
+    public function test_install_check_accepts_existing_schema_but_requires_its_original_key(): void
+    {
+        $this->artisan('store:install-check', ['--installed' => true])->assertSuccessful();
+
+        config(['app.key' => null]);
+
+        $this->artisan('store:install-check')
+            ->expectsOutput('Mevcut mağaza için özgün APP_KEY gereklidir.')
+            ->assertFailed();
+    }
+
     public function test_login_attempts_are_rate_limited(): void
     {
         for ($attempt = 0; $attempt < 5; $attempt++) {

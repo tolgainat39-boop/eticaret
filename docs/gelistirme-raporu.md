@@ -25,7 +25,7 @@ Chromium'da çalışan uygulamadan, ayrı yerel test veritabanında arayüz üze
 
 ## Doğrulama
 
-PHP 8.4 üzerinde SQLite ve MySQL 8.4 ile ayrı ayrı 12 test ve 163 doğrulama geçti. Üretim varlık derlemesi, Pint, Larastan ve beceri denetimi geçti. Chromium'da 1280 px ve 390 px genişliklerinde yönetim erişimi, iki varyasyonlu ürün oluşturma, stok geçmişi, SKU araması, mobil ürün ve sepet ekleme/güncelleme/çıkarma akışları çalıştırıldı. MySQL 8.4 doğrulaması GitHub Actions iş akışına dahil.
+PHP 8.4 üzerinde SQLite ve MySQL 8.4 ile ayrı ayrı 13 test ve 166 doğrulama geçti. Üretim varlık derlemesi, Pint, Larastan ve beceri denetimi geçti. Chromium'da 1280 px ve 390 px genişliklerinde yönetim erişimi, iki varyasyonlu ürün oluşturma, stok geçmişi, SKU araması, mobil ürün ve sepet ekleme/güncelleme/çıkarma akışları çalıştırıldı. MySQL 8.4 doğrulaması GitHub Actions iş akışına dahil. CLI kurulum betiği temiz SQLite veritabanında çalıştırıldı. İkinci çalıştırmada APP_KEY değişmedi ve yeni migration uygulanmadı. Tanınmayan veritabanının ön denetimde reddedildiği doğrulandı.
 
 ## Açık kabul maddeleri
 

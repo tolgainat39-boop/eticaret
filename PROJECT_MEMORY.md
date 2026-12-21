@@ -8,6 +8,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 - Mağaza adı, iletişim e-postası ve yeni müşteri kaydı admin panelinden yönetilir. Kayıt ayarı hem menüde hem HTTP rotalarında kullanılır. Ayar değişikliği denetim kaydı üretir.
 - Rol/izin altyapısı ve sahip yönetimli ekip ekranı hazır. Modül bağımlılıkları ve güvenli web kurulum başlangıcı açık. Canlı SMTP ve Plesk kabulü henüz açık. B–G kapsamı ve testleri ROADMAP.md içinde duruyor.
 - Kategori, ürün, varyasyon, stok hareketi, katalog araması, üye/misafir sepeti ve ürün SEO başlangıcı hazır. Kalan kabul ve altı görsel geliştirme raporunda.
+- CLI kurulum betiği ve DB ön denetimi hazır. Temiz SQLite kurulumu ve tekrar çalıştırma doğrulandı. Gerçek Plesk, web sihirbazı ve sürüm araçları açık.
 - 22 depo becerisi `.agents/skills/` altında. Yeni görev için yalnız eşleşen beceriyi ve gerekiyorsa onun referansını aç. `python3 .agents/scripts/validate-skills.py` ile paketi doğrula.
 
 ## Yeniden giriş noktaları
