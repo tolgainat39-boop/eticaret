@@ -50,3 +50,9 @@ npm run build
 ```
 
 Testler yerelde varsayılan olarak bellek içi SQLite kullanır. GitHub Actions ayrı MySQL 8.4 test veritabanı kullanır. Testleri mağaza veritabanına yönlendirmeyin.
+
+## Mağaza kimliği ve sipariş alma
+
+Yönetim panelinde **Mağaza ayarları** sayfasından firma ve iletişim bilgilerini, logo, kare PNG sekme simgesi, renk paleti ve mağaza koşullarını düzenleyin. Dolu koşul metinleri mağazanın alt bilgisinde yayınlanır.
+
+**Sipariş ayarları** sayfasında sabit kargo bedeli ve isteğe bağlı ücretsiz kargo sınırı tanımlanır. Firma bilgileri ile satış, teslimat, iade ve gizlilik metinleri girildikten sonra kapıda ödeme açılabilir. Siparişler Türkiye içi il ve ilçe alanlarını kullanır. Kargo ve tahsilat durumları yönetim panelinde izinli kullanıcı tarafından kaydedilir. Harici ödeme ve taşıyıcı entegrasyonları ile vergi/fatura kabul durumları [ROADMAP.md](ROADMAP.md) içindedir.

@@ -39,3 +39,9 @@ Sırlar web kökü dışında ve mağaza bazında saklanır. Kurulum sahibi tek 
 - Katalog ürün, varyasyon ve SKU'dan oluşur. Ürün ve varyasyon güncellemesi ile stok hareketi aynı transaction içindedir. Kamu sorguları yalnız yayındaki ürünü okur. Varyasyon fiyatı en küçük para biriminde saklanır.
 - Sepet UUID'si misafir oturumunda, üye sepeti kullanıcı kaydına bağlıdır. Birleştirme ve düzenleme transaction ve kilit içindedir. Sepet stoğu rezerve etmez. Kullanılabilirliği kaybolan satır tutara dahil edilmez ve kullanıcı tarafından güncellenip kaldırılabilir.
 - SEO URL'leri mağazanın APP_URL yapılandırmasına dayanır. Ürün yapılandırılmış verisi ve sitemap doğrudan yayın kataloğundan üretilir.
+
+## Mağaza kimliği ve kapıda sipariş
+
+Mağaza kimliği mevcut mağaza ayar kaydını genişletir. Logo ve sekme simgesi özel disk üzerinde değiştirmeye özgü bir anahtarla tutulur. Kamu rotası yalnız güncel dosya anahtarını servis eder. Firma ve politika detayları Blade tarafından kaçışlanır. Site renkleri önceden tanımlanmış ve kaynakta denetlenebilir paletlerdir.
+
+Kapıda ödeme seçeneği varsayılan olarak kapalıdır. Mağaza sahibi firma bilgilerini ve mağaza koşullarını tamamlar, kargo tarifesini girer ve yöntemi açar. Sipariş kaydında güncel varyasyonlar satır kilitleriyle doğrulanır. Fiyat, kargo ve politika anlık görüntüsü kayda alınır. Sipariş, stok düşümü ve sepet temizleme aynı transaction içindedir. Teslimat verisi şifreli saklanır. Üye siparişleri hesaba, misafir erişimi süreli oturum izinlerine bağlıdır. Sipariş, sevk ve tahsilat geçişleri yetki ve denetim kaydıyla ayrı tutulur.

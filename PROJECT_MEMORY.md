@@ -9,6 +9,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 - Rol/izin altyapısı ve sahip yönetimli ekip ekranı hazır. Modül bağımlılıkları ve güvenli web kurulum başlangıcı açık. Canlı SMTP ve Plesk kabulü henüz açık. B–G kapsamı ve testleri ROADMAP.md içinde duruyor.
 - Kategori, ürün, varyasyon, stok hareketi, katalog araması, üye/misafir sepeti ve ürün SEO başlangıcı hazır. Kalan kabul ve altı görsel geliştirme raporunda.
 - CLI kurulum betiği ve DB ön denetimi hazır. Temiz SQLite kurulumu ve tekrar çalıştırma doğrulandı. Gerçek Plesk, web sihirbazı ve sürüm araçları açık.
+- Mağaza profili ve tema ayarları, koşul sayfaları ve kapıda ödeme yolu tamamlandı. Kalan sipariş işi harici ödeme, iade ve kargo adaptörleridir. Son test ve görseller geliştirme raporunda.
 - 22 depo becerisi `.agents/skills/` altında. Yeni görev için yalnız eşleşen beceriyi ve gerekiyorsa onun referansını aç. `python3 .agents/scripts/validate-skills.py` ile paketi doğrula.
 
 ## Yeniden giriş noktaları
@@ -19,6 +20,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 | Giriş, sıfırlama, doğrulama, 2FA | `app/Providers/FortifyServiceProvider.php`, `config/fortify.php` |
 | İlk sahip ve admin ayarları | `app/Console/Commands/CreateOwner.php`, `app/Http/Controllers/StoreSettingsController.php` |
 | Katalog ve sepet | `app/Domain/Catalog/`, `app/Domain/Cart/`, `tests/Feature/CatalogAndTeamTest.php`, `tests/Feature/CartTest.php` |
+| Profil ve sipariş | `app/Domain/Store/UpdateStoreProfile.php`, `app/Domain/Orders/CashOnDelivery.php`, `tests/Feature/StoreProfileTest.php`, `tests/Feature/CheckoutTest.php` |
 | Şema ve test | `database/migrations/2026_01_01_000000_create_store_foundation.php`, `tests/Feature/FoundationTest.php` |
 | Ortak arayüz | `resources/views/components/`, `resources/css/app.css` |
 | Yerel başlatma ve CI | `README.md`, `.github/workflows/ci.yml` |

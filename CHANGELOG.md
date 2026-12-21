@@ -10,3 +10,6 @@
 - Kategori, ürün ve varyasyon yönetimi, stok hareketleri, yayındaki ürün kataloğu ve SKU araması.
 - Üye/misafir sepeti, güncel fiyat ve stok denetimi, ürün canonical ve sitemap.
 - Kontrollü CLI kurulum betiği ve mağaza şeması doğrulaması.
+- Mağaza adı, sekme başlığı, duyuru, tanıtım, şirket profili, logo, favicon, palet ve mağaza koşulları yönetimi.
+- Canlandırılmış mağaza ana sayfası, iletişim sayfası, kategori kısayolları ve yeni ürünler.
+- Kapıda ödeme, sabit kargo tarifesi, üye/misafir siparişi ve yönetimden sevk/teslim/tahsilat kaydı.

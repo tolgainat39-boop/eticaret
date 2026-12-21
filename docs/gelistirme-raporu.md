@@ -1,5 +1,32 @@
 # Geliştirme raporu
 
+## Son teslim
+
+Mağaza kimliği, firma ve iletişim bilgileri, logo, sekme simgesi, renk paleti, duyuru ve dört politika metni admin panelinden düzenlenebilir. Katalog, iletişim ve yeni ana sayfa aynı mağaza kimliğini kullanır. Metinler gerçek ayarlardan ve katalog kayıtlarından gelir.
+
+Kapıda ödeme yöntemi yönetici tarafından açılabilir. Misafir/üye formu, sabit kargo bedeli ve ücretsiz kargo alt sınırı, stok kontrolü, sipariş kaydı, misafir oturumu ve üye sipariş geçmişi çalışır. Yönetimden sevk, teslim, tahsilat ve sevk öncesi iptal kaydedilir. Eski stok bilgisiyle yapılan katalog kaydı reddedilir.
+
+SQLite ve MySQL 8.4 ayrı ayrı **19 test ve 279 doğrulama** geçti. Pint, Larastan ve üretim Vite derlemesi geçti. Chromium'da yüklenen logo/favikon, renk paleti, şirket bilgileri ve misafir siparişten yetkili sevk/teslim/tahsilata kadar akış çalıştırıldı.
+
+### Yeni ekran görüntüleri
+
+Görseller çalışan uygulamadan alındı. Kullanılan mağaza, ürün ve sipariş kayıtları ayrı yerel test veritabanına aittir.
+
+- [Mağaza ana sayfası](evidence/brand-checkout/00-ana-sayfa.png)
+- [Katalog](evidence/brand-checkout/01-magaza-katalog.png)
+- [Mobil ürün](evidence/brand-checkout/02-mobil-urun.png)
+- [Yönetim kataloğu](evidence/brand-checkout/03-admin-katalog.png)
+- [Ürün düzenleme](evidence/brand-checkout/04-admin-urun.png)
+- [Mağaza ayarları](evidence/brand-checkout/05-magaza-ayarlari.png)
+- [Mobil sepet](evidence/brand-checkout/06-mobil-sepet.png)
+- [Firma bilgileri](evidence/brand-checkout/07-firma-bilgileri.png)
+- [Mobil sipariş formu](evidence/brand-checkout/08-siparis-formu.png)
+- [Sipariş durumu](evidence/brand-checkout/09-siparis-onayi.png)
+
+**Nihai kabul açık.** Kart ve havale adaptörleri, webhook, kısmi iade, gerçek taşıyıcı, faturalama, diğer modüller ve gerçek Plesk doğrulamaları yol haritasında açık.
+
+## Önceki teslim
+
 **Durum:** Uygulama geliştirme aşamasında. Şartnamenin nihai kabulü açık.
 
 ## Bu teslimde çalışan akışlar
