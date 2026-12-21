@@ -32,7 +32,7 @@ jobs:
       DB_USERNAME: eticaret
       DB_PASSWORD: ci-test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: python3 .agents/scripts/validate-skills.py
       - uses: shivammathur/setup-php@v2
         with:
@@ -40,7 +40,7 @@ jobs:
           extensions: pdo_mysql, mbstring, dom, curl, zip
           tools: composer:v2
           coverage: none
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
