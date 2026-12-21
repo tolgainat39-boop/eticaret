@@ -1,1 +1,52 @@
-# eticaret
+# Modüler e-ticaret altyapısı
+
+PHP 8.4 ve Laravel 13 tabanlı, mağaza başına ayrı kurulum hedefleyen proje. Geliştirme ve kabul durumu [ROADMAP.md](ROADMAP.md) içinde, bağlayıcı kapsam [ana şartnamede](E-Ticaret-Ana-Proje-Sartnamesi.md) yer alır.
+
+## Yerel başlatma
+
+PHP 8.4, Composer 2, Node.js 24 ve npm gerekir. MySQL 8.4 CI hedefidir. Yerel ilk akış PHP'nin PDO SQLite uzantısıyla da çalışır. MySQL için PDO MySQL uzantısı gerekir. PHP'de ayrıca OpenSSL, mbstring, DOM/XML ve cURL eklentilerini etkinleştirin.
+
+Temiz bir checkout içinde aşağıdaki komutları çalıştırın. İkinci başlatmada mevcut `.env` ve uygulama anahtarını koruyun.
+
+```bash
+composer install
+npm ci
+npm run build
+(umask 077; test ! -e .env && cp .env.example .env)
+php artisan key:generate
+touch database/database.sqlite
+```
+
+Yerel `.env` değerlerini aşağıdaki gibi ayarlayın. `DB_DATABASE` değerini örnekteki yorumla birlikte kopyalamayın.
+
+```dotenv
+APP_ENV=local
+APP_URL=http://127.0.0.1:8000
+DB_CONNECTION=sqlite
+DB_DATABASE=/tam/proje/yolu/database/database.sqlite
+MAIL_MAILER=log
+SESSION_SECURE_COOKIE=false
+```
+
+```bash
+php artisan migrate
+php artisan store:create-owner sahibin-adresi@example.org
+php artisan serve --host=127.0.0.1
+```
+
+`/login` üzerinden sahip hesabıyla giriş yapın. Hesap sayfasından e-posta doğrulaması isteyin. Yerel `log` taşıyıcısı bağlantıyı yalnızca yerel Laravel loguna yazar. İki adımlı doğrulamayı kurup kurtarma kodlarını saklayın ve tekrar giriş yapın. `/admin` üzerinden mağaza adını, herkese açık iletişim e-postasını ve yeni kayıt iznini yönetin. Kayıtların kapatılması mevcut kullanıcıların girişini etkilemez.
+
+Üretim dağıtım gereksinimleri ve bu aşamada henüz doğrulanması gereken işler için [INSTALL.md](INSTALL.md) ve [ROADMAP.md](ROADMAP.md) dosyalarına bakın.
+
+## Kontroller
+
+```bash
+php artisan test
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --memory-limit=512M
+composer audit --locked
+npm audit
+npm run build
+```
+
+Testler yerelde varsayılan olarak bellek içi SQLite kullanır. GitHub Actions ayrı MySQL 8.4 test veritabanı kullanır. Testleri mağaza veritabanına yönlendirmeyin.

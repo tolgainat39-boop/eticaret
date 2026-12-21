@@ -1,0 +1,4 @@
+interface:
+  display_name: "Laravel akışını geliştir"
+  short_description: "Laravel akışını geliştir ve doğrula"
+  default_prompt: "$laravel-development ile bu projedeki ilgili görevi yürüt."

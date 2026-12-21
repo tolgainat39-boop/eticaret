@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sağlayıcı adaptörü geliştir"
+  short_description: "Sağlayıcı adaptörü geliştir"
+  default_prompt: "$api-integration ile bu projedeki ilgili görevi yürüt."

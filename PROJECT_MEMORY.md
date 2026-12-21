@@ -1,0 +1,21 @@
+# Proje hafızası
+
+Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev ve kanıt [ROADMAP.md](ROADMAP.md), kararlar [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Güncel durum
+
+- Aşama A açık. Laravel 13 ve Vite kilitleri, MySQL CI tanımı ve mağaza kimlik temeli hazır. İlk sahibi CLI oluşturur. Sahip e-posta doğrulaması ve Fortify 2FA ile yönetim alanına erişir.
+- Mağaza adı, iletişim e-postası ve yeni müşteri kaydı admin panelinden yönetilir. Kayıt ayarı hem menüde hem HTTP rotalarında kullanılır. Ayar değişikliği denetim kaydı üretir.
+- Bir sonraki A işi, ayrıntılı rol/izin matrisi, modül bağımlılıkları ve güvenli web kurulum başlangıcıdır. Canlı SMTP ve Plesk kabulü henüz açık. B–G kapsamı ve testleri ROADMAP.md içinde duruyor.
+- 22 depo becerisi `.agents/skills/` altında. Yeni görev için yalnız eşleşen beceriyi ve gerekiyorsa onun referansını aç. `python3 .agents/scripts/validate-skills.py` ile paketi doğrula.
+
+## Yeniden giriş noktaları
+
+| İş | Başlangıç dosyası |
+| --- | --- |
+| Storefront ve admin rotaları | `routes/web.php` |
+| Giriş, sıfırlama, doğrulama, 2FA | `app/Providers/FortifyServiceProvider.php`, `config/fortify.php` |
+| İlk sahip ve admin ayarları | `app/Console/Commands/CreateOwner.php`, `app/Http/Controllers/StoreSettingsController.php` |
+| Şema ve test | `database/migrations/2026_01_01_000000_create_store_foundation.php`, `tests/Feature/FoundationTest.php` |
+| Ortak arayüz | `resources/views/components/`, `resources/css/app.css` |
+| Yerel başlatma ve CI | `README.md`, `.github/workflows/ci.yml` |

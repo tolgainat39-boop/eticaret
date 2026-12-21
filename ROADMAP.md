@@ -1,0 +1,46 @@
+# Geliştirme ve kabul planı
+
+Kaynak [ana şartnamenin](E-Ticaret-Ana-Proje-Sartnamesi.md) 01–17 bölümleridir. Tablodaki kabul özeti, ilgili bölümün tüm maddeleri ve alt başlıklarıyla birlikte uygulanır. Bir bölüm ancak tüm zorunlu kontroller kanıtlandığında kapanır.
+
+| Bölüm | Aşama ve bağımlılık | Teslim ve kabul |
+| --- | --- | --- |
+| 01 | B–E. Katalog, tema, sepet, izinler | Sayfalar, arama/öneri, filtre/sıralama, koleksiyonlar, tercih ve yaş kontrolü. Mobil/masaüstü aramadan satın alma, kapalı özellikte görünüm ve rota denetimi |
+| 02 | B–E. Varyasyon, medya, sipariş ve bildirim | Galeri, seçenek, yorum/moderasyon, öneriler, stok/fiyat uyarısı ve SEO. Varyasyon tutarlılığı, stoksuz satın alma engeli, sunucu fiyatı |
+| 03 | C. Kimlik, katalog, stok, kupon | Misafir/üye sepet ve ödeme, adres/sözleşme, ödeme/kargo adaptörleri, durumlar, rezervasyon, takip, iade ve yeniden ödeme. İmza doğrulama, tekrar, eşzamanlılık, geçersiz kupon ve erişim testleri |
+| 04 | C–E. Ödeme, kupon, bildirim ve analitik | Paket/kademe, kargo eşiği, sadakat, davet, öneri, zamanlama ve performans. Sınır, çakışma ve tekrar testleri |
+| 05 | A–F. İlgili modüller | Yetkili özet ve menüler, katalog/aktarım, sipariş/finans, müşteri/veri talepleri, tasarım/içerik. Kodsuz yönetim, rol engeli, takip edilebilir toplu işlem |
+| 06 | E. Sipariş, maliyet, izin ve olaylar | Canlı süre aşımı, kaynak/UTM, satış ve maliyet raporları, filtre/çıktı, atribüsyon. Gerçek siparişle tutarlılık ve tekilleştirme |
+| 07 | E. Katalog/içerik, izin ve doğrulanmış ödeme | Meta/canonical, 301, sitemap/robots, paylaşım, yapılandırılmış veri, feed ve reklam sağlayıcıları. İzin reddi, fiyat/stok uyumu ve benzersiz satın alma dönüşümü |
+| 08 | D. Sipariş olayları, tercihler, kuyruk | E-posta/SMS/Telegram/WhatsApp, şablon, kurallar, görevler. Gerçek test gönderimi, tekrar deneme, tekilleştirme, yetkili yönetim |
+| 09 | A/C/F/G. Kimlik, finans ve operasyon | 2FA, rol ve politika, yükleme/dış kaynak denetimi, maskeli audit, ek doğrulama, sağlık, yedek ve veri hakları. Yetki, güvenli varsayılan, sır sızıntısı ve geri yükleme kontrolleri |
+| 10 | F. Katalog, analitik, izin ve kuyruk | İçerik/çeviri, arama/öneri/asistan, tahmin, kota, maliyet ve insan onayı. Kapalı modülde temel akış, açık modülde taslak ve hata/kota görünümü |
+| 11 | B–G. Temel mağaza akışları | Medya, cache, CDN, build, indeks, arka plan işleri ve ölçüm. Sorgu, yük, mobil taşma ve erişilebilirlik kontrolleri |
+| 12 | A–F. Ayar, izin ve alan sözleşmeleri | Modül merkezi, bağımlılık/yapılandırma kontrolü, tema ayrımı. Aç/kapa, arka uç koruması ve verinin korunması |
+| 13 | D. Sepet/sipariş, kupon, SMTP, izin | Altı yönetim menüsü, terk sepet, ödenmemiş sipariş, kural, editör ve raporlar. Tekli/seçili/filtreli gönderim, güvenli bağlantı ve kişisel kupon. Ödeme, iptal, izin iptali, hata, limit ve çakışma testleri |
+| 14 | C–D. Fiyat, stok, müşteri ve ödeme | Kupon kapsamı/limit, rezervasyon ve kullanım geçmişi, ayrı hediye çeki defteri. Süre, kimlik, tutar, stok değişimi ve eşzamanlı tüketim testleri |
+| 15 | A/G. Çalışma zamanı, kimlik, testli uygulama | Güvenli /install, dört CLI betiği, sürüm paketi, Plesk ve admin güncelleme. Temiz ve tekrarlı kurulum, yükseltme, veri koruma, hata ve geri dönüş |
+| 16 | A/G. Ayar, kurulum ve yedek altyapısı | Mağaza başına domain, DB, anahtar, medya, görev, SMTP ve entegrasyon. Domain değişimi ve iki mağazada tema/ürün/ödeme/bildirim/yedek/güncelleme izolasyonu |
+| 17 | A–G. Her teslim | Zorunlu belgeler, lock, CI, test ve release. Birim, HTTP, gerçek DB, tarayıcı, erişilebilirlik, yük ve dağıtım kanıtı |
+
+## Uygulama sırası
+
+- [ ] A. Belgeleri oluştur, PHP/Laravel/Vite kilitlerini ve CI'ı kur, DB doğrula, kimlik/2FA ve rolleri uygula, mağaza ve modül ayarlarını tamamla, güvenli kurulum başlangıcını hazırla.
+- [ ] B. Katalog/yayın ve stok hareketi, varyasyon/medya, admin CRUD, tema ve içerik temeli, mağaza liste/detay/arama ve müşteri etkileşimleri.
+- [ ] C. Fiyatlandırma, kupon ve hediye çeki, sepet birleştirme, checkout, rezervasyon, sipariş/ödeme/kargo, iade ve finans yönetimi.
+- [ ] D. Olay ve gönderim altyapısı, pazarlama izinleri, sepet/sipariş kurtarma, kampanya, sadakat ve davet.
+- [ ] E. SEO/feed ve reklam, canlı ziyaretçi/rapor, yeniden denenebilir katalog aktarımı.
+- [ ] F. Yapay zekâ, gelişmiş tema araçları, performans ölçümü, güvenlik, sağlık ve sistem araçları.
+- [ ] G. Paket ve GitHub Release, web/CLI kurulum, yedek/geri yükleme, yükseltme, Plesk ve ikinci mağaza kabulü.
+
+## Yük ve erişilebilirlik kabulü
+
+Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzamanlı gezinti oturumuyla ana sayfa, kategori, ürün, sepet ve ödeme özeti ölçülür. İlk hedefler sunucu yanıtı p95 için gezinmede 500 ms, sepet/ödeme özetinde 900 ms ve beklenmeyen hata oranı %1 altıdır. Donanımı, veri kümesini, önbellek durumunu, sorgu sayılarını ve tarayıcı koşullarını kaydet. Küçük/büyük liste sorgusu karşılaştırmasında N+1 oluşmamalı. Mobil ve masaüstünde taşma, klavye kullanımı ve kritik erişilebilirlik sorunları denetlenir.
+
+## İlerleme ve test kayıtları
+
+- Başlangıç: `main` dalı `581be75`, şartnamenin 379 satırı ve 17 numaralı bölümü okundu. Kaynak kod, bağımlılık kilidi veya mevcut test bulunmadı.
+- A: Üç başlangıç belgesi oluşturuldu. Uygulama ve aşama kabul testleri bekliyor.
+- A tamamlanan işler: PHP 8.4, Laravel 13, Composer/npm lock, derlenmiş Blade/Tailwind/Alpine, GitHub Actions MySQL 8.4 iş akışı. Sahip CLI, müşteri kaydı, doğrulama, parola sıfırlama, giriş hız sınırı, sahip 2FA, admin ayarları ve denetim kaydı.
+- A testleri: PHP 8.4.27 ile `php artisan test` SQLite ve MySQL 8.4 üzerinde ayrı ayrı 6 test ve 64 doğrulama. `vendor/bin/pint --test`, `vendor/bin/phpstan analyse --no-progress --memory-limit=512M` ve üretim Vite derlemesi geçti. Composer ve npm denetiminde bilinen açık bildirilmedi. Composer doğrulaması lisans alanı eksikliği uyarısıyla geçti.
+- §17 becerileri: 22 proje becerisi, proje hafızası, hedefli arama ve hedefli test betikleri eklendi. 22 beceri OpenAI quick_validate ve depo doğrulamasından geçti. Arama betiği hedefli eşleşmeleri döndürdü, hedefli Laravel testi 1 test ve 5 doğrulamayla geçti.
+- A açık kabul: Ayrıntılı rol ve izin matrisi, mağaza dili/para birimi ve modül bağımlılıklarının tamamı, güvenli web kurulum başlangıcı. Gerçek SMTP ve Plesk doğrulaması bekliyor.

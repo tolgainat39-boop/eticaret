@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bağlamı hedefli yükle"
+  short_description: "Bağlamı hedefli yükle ve doğrula"
+  default_prompt: "$context-manager ile bu projedeki ilgili görevi yürüt."
