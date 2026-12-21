@@ -6,3 +6,6 @@
 - Müşteri kaydı, e-posta doğrulama, giriş, parola sıfırlama, sahip hesabı ve yönetim erişimi için iki adımlı doğrulama.
 - Mağaza adı, iletişim e-postası ve yeni kayıt ayarı. Mağaza ayarı yazma işlemleri parola onayı ve denetim kaydı gerektirir.
 - SQLite/MySQL test kapsamı ve GitHub Actions doğrulama tanımı.
+- Ekip erişimi, personel 2FA ve rol denetim kaydı.
+- Kategori, ürün ve varyasyon yönetimi, stok hareketleri, yayındaki ürün kataloğu ve SKU araması.
+- Üye/misafir sepeti, güncel fiyat ve stok denetimi, ürün canonical ve sitemap.

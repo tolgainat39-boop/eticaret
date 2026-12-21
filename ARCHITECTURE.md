@@ -32,3 +32,10 @@ Domain olayları kalıcı işlemden sonra yayımlanır. Güvenilir teslim gereke
 ## Kurulum ve işletim
 
 Sırlar web kökü dışında ve mağaza bazında saklanır. Kurulum sahibi tek kullanımlık anahtarla doğrulanır. Kurulum kilidi ve dolu veritabanı kontrolleri tekrar başlatmayı güvenli kılar. Depolanmış medya yetkili yükleme akışından geçer. Dağıtım ve güncelleme sürümü, paket doğrulaması, yedek, hazır olma denetimi ve smoke testiyle izlenir.
+
+## Uygulanan alan sınırları
+
+- Personel Gate denetimleri Domain/Identity içindeki roller ve izinlerle eşleşir. Yeni rol yalnız sahip tarafından doğrulanmış hesaba atanır. Personel için yönetim oturumu 2FA gerektirir.
+- Katalog ürün, varyasyon ve SKU'dan oluşur. Ürün ve varyasyon güncellemesi ile stok hareketi aynı transaction içindedir. Kamu sorguları yalnız yayındaki ürünü okur. Varyasyon fiyatı en küçük para biriminde saklanır.
+- Sepet UUID'si misafir oturumunda, üye sepeti kullanıcı kaydına bağlıdır. Birleştirme ve düzenleme transaction ve kilit içindedir. Sepet stoğu rezerve etmez. Kullanılabilirliği kaybolan satır tutara dahil edilmez ve kullanıcı tarafından güncellenip kaldırılabilir.
+- SEO URL'leri mağazanın APP_URL yapılandırmasına dayanır. Ürün yapılandırılmış verisi ve sitemap doğrudan yayın kataloğundan üretilir.

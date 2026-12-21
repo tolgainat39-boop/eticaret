@@ -46,3 +46,11 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - A tarayıcı smoke: Chromium 375 px müşteri kaydı ve 1440 px sahip 2FA kurulumu, kurtarma koduyla giriş, parola onayı ve ayarın mağaza sayfasına yansıması geçti. İlk denemelerde bulunan 2FA hesap görünümü ve ortak hız sınırı çakışması giderildi.
 - GitHub Actions ilk temiz klonda boş tests/Unit dizinini bulamadı. PHPUnit tanımı mevcut Feature dizinine göre düzeltildi.
 - A açık kabul: Ayrıntılı rol ve izin matrisi, mağaza dili/para birimi ve modül bağımlılıklarının tamamı, güvenli web kurulum başlangıcı. Gerçek SMTP ve Plesk doğrulaması bekliyor.
+
+### Mağaza, katalog ve sepet teslimi
+
+- **A / 05.1, 09, 12:** Sahip, yönetici, katalog, sipariş, finans, destek, pazarlama, salt okunur ve müşteri rolleri tanımlandı. Mevcut özelliklerin gate denetimi, ekip ekranı, parola onayı, personel 2FA ve rol denetim kaydı hazır. Sipariş/finans/destek/pazarlama hakları ilgili alan rotaları geliştikçe tanımlanacak. Web sihirbazı ve modül bağımlılıkları açık.
+- **B / 01, 02, 05.2, 11:** Düz kategori, katalog yönetimi, yayın/arşiv, ürün ve varyasyon fiyatı, SKU, stok/audit, mağaza araması ve kategori filtresi hazır. Hiyerarşi, marka, medya, özel nitelikler ve ileri ürün etkileşimleri açık.
+- **C / 03:** Misafir/üye sepeti, sepet birleşimi, fiyat/stok yeniden okuma ve adet işlemleri hazır. Checkout, para transferi/kart/kargo adaptörleri, rezervasyon, sipariş finans kayıtları ve iadeler açık.
+- **E / 07:** Ürün canonical, Open Graph, ürün fiyat/stok JSON-LD, ürün sitemap ve robots başlangıcı hazır. Düzenleme ekranı, yönlendirme, indeks ayarı, dil, feed ve reklam sağlayıcıları açık.
+- **Doğrulama:** PHP 8.4 SQLite ve MySQL 8.4 ayrı ayrı 12 test/163 doğrulama. Üretim build, Pint, Larastan ve 22 beceri kontrolü geçti. Chromium 1280 px ve 390 px ile katalog yönetimi, stok hareketleri, SKU araması, ürün ve sepet doğrulandı. Altı ekran görüntüsü ve kalan şartname kapsamı [geliştirme raporunda](docs/gelistirme-raporu.md).

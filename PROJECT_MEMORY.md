@@ -6,7 +6,8 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 
 - Aşama A açık. Laravel 13 ve Vite kilitleri, MySQL CI tanımı ve mağaza kimlik temeli hazır. İlk sahibi CLI oluşturur. Sahip e-posta doğrulaması ve Fortify 2FA ile yönetim alanına erişir.
 - Mağaza adı, iletişim e-postası ve yeni müşteri kaydı admin panelinden yönetilir. Kayıt ayarı hem menüde hem HTTP rotalarında kullanılır. Ayar değişikliği denetim kaydı üretir.
-- Bir sonraki A işi, ayrıntılı rol/izin matrisi, modül bağımlılıkları ve güvenli web kurulum başlangıcıdır. Canlı SMTP ve Plesk kabulü henüz açık. B–G kapsamı ve testleri ROADMAP.md içinde duruyor.
+- Rol/izin altyapısı ve sahip yönetimli ekip ekranı hazır. Modül bağımlılıkları ve güvenli web kurulum başlangıcı açık. Canlı SMTP ve Plesk kabulü henüz açık. B–G kapsamı ve testleri ROADMAP.md içinde duruyor.
+- Kategori, ürün, varyasyon, stok hareketi, katalog araması, üye/misafir sepeti ve ürün SEO başlangıcı hazır. Kalan kabul ve altı görsel geliştirme raporunda.
 - 22 depo becerisi `.agents/skills/` altında. Yeni görev için yalnız eşleşen beceriyi ve gerekiyorsa onun referansını aç. `python3 .agents/scripts/validate-skills.py` ile paketi doğrula.
 
 ## Yeniden giriş noktaları
@@ -16,6 +17,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 | Storefront ve admin rotaları | `routes/web.php` |
 | Giriş, sıfırlama, doğrulama, 2FA | `app/Providers/FortifyServiceProvider.php`, `config/fortify.php` |
 | İlk sahip ve admin ayarları | `app/Console/Commands/CreateOwner.php`, `app/Http/Controllers/StoreSettingsController.php` |
+| Katalog ve sepet | `app/Domain/Catalog/`, `app/Domain/Cart/`, `tests/Feature/CatalogAndTeamTest.php`, `tests/Feature/CartTest.php` |
 | Şema ve test | `database/migrations/2026_01_01_000000_create_store_foundation.php`, `tests/Feature/FoundationTest.php` |
 | Ortak arayüz | `resources/views/components/`, `resources/css/app.css` |
 | Yerel başlatma ve CI | `README.md`, `.github/workflows/ci.yml` |
