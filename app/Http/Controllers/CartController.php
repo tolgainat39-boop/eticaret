@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Cart\Cart;
 use App\Domain\Cart\ManageCart;
 use App\Domain\Catalog\Variant;
+use App\Domain\Store\StoreSettings;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class CartController extends Controller
     {
         return response()->view('cart.show', $service->withCart(
             $this->customer($request), $request->session(), false, $service->summary(...),
-        ))->header('Cache-Control', 'private, no-store');
+        ) + ['checkoutEnabled' => StoreSettings::current()->checkoutEnabled()])->header('Cache-Control', 'private, no-store');
     }
 
     public function add(Request $request, Variant $variant, ManageCart $service): RedirectResponse

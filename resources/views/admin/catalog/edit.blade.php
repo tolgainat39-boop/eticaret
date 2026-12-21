@@ -5,6 +5,7 @@
         'sku' => $variant->sku,
         'name' => $variant->name,
         'stock' => $variant->stock,
+        'stock_before' => $variant->stock,
         'price' => intdiv($variant->price_minor, 100).','.str_pad((string) ($variant->price_minor % 100), 2, '0', STR_PAD_LEFT),
     ])->all() : [[]]);
     $oldVariants = old('variants');

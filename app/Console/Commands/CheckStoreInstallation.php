@@ -63,7 +63,7 @@ class CheckStoreInstallation extends Command
 
     private function checkSchema(): bool
     {
-        foreach (['users', 'store_settings', 'audit_logs', 'jobs', 'cache', 'sessions', 'categories', 'products', 'variants', 'stock_movements', 'carts', 'cart_items'] as $table) {
+        foreach (['users', 'store_settings', 'audit_logs', 'jobs', 'cache', 'sessions', 'categories', 'products', 'variants', 'stock_movements', 'carts', 'cart_items', 'orders', 'order_items'] as $table) {
             if (! Schema::hasTable($table)) {
                 return false;
             }

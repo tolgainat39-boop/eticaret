@@ -32,6 +32,9 @@ enum Role: string
     public function allows(Permission $permission): bool
     {
         return match ($permission) {
+            Permission::ViewOrders => in_array($this, [self::Owner, self::Administrator, self::Orders, self::Finance], true),
+            Permission::FulfilOrders => in_array($this, [self::Owner, self::Administrator, self::Orders], true),
+            Permission::CollectOrders => in_array($this, [self::Owner, self::Finance], true),
             Permission::ManageTeam => $this === self::Owner,
             Permission::ViewStoreSettings => in_array($this, [self::Owner, self::Administrator, self::ReadOnly], true),
             Permission::UpdateStoreSettings => in_array($this, [self::Owner, self::Administrator], true),

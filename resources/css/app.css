@@ -7,3 +7,85 @@
     --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+:root {
+    --store-ink: #164aaa;
+    --store-dark: #121f55;
+    --store-deep: #253879;
+    --store-accent: #a7f4d0;
+    --store-bright: #7189ff;
+    --store-tint: #e8eeff;
+}
+
+[data-palette='orchid'] {
+    --store-ink: #762788;
+    --store-dark: #371544;
+    --store-deep: #602470;
+    --store-accent: #fbd1ec;
+    --store-bright: #e589df;
+    --store-tint: #f9e9fa;
+}
+
+[data-palette='citrus'] {
+    --store-ink: #844219;
+    --store-dark: #3c2615;
+    --store-deep: #663916;
+    --store-accent: #ffdf96;
+    --store-bright: #f9a64d;
+    --store-tint: #fff0d7;
+}
+
+.store-ink,
+.store-nav-link:hover,
+.store-nav-link[aria-current='page'] { color: var(--store-ink); }
+
+.store-mark {
+    background: conic-gradient(from 35deg, var(--store-ink) 0 25%, var(--store-accent) 25% 50%, var(--store-bright) 50% 75%, var(--store-deep) 75%);
+}
+
+.store-announcement,
+.store-footer,
+.store-pill {
+    background-color: var(--store-tint);
+    color: var(--store-dark);
+}
+
+.store-hero {
+    color: white;
+    background: radial-gradient(ellipse at 95% 100%, var(--store-deep), transparent 68%), var(--store-dark);
+}
+
+.store-hero-text { color: #fff; }
+
+.store-hero-action {
+    background-color: var(--store-accent);
+    color: var(--store-dark);
+}
+
+.store-hero-action:hover { filter: brightness(1.08); }
+.store-card { border-color: var(--store-tint); }
+
+.store-art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(48%, 33rem);
+    opacity: .28;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.store-art span {
+    position: absolute;
+    width: 70%;
+    aspect-ratio: 1;
+    transform: rotate(-21deg);
+    border-radius: 32% 32% 32% 4%;
+}
+
+.store-art span:nth-child(1) { right: -10%; top: -34%; background: var(--store-bright); }
+.store-art span:nth-child(2) { right: 13%; top: 27%; border: 2px solid var(--store-accent); }
+.store-art span:nth-child(3) { right: -21%; top: 60%; background: var(--store-accent); }
+
+@media (min-width: 64rem) {
+    .store-art { opacity: .8; }
+}

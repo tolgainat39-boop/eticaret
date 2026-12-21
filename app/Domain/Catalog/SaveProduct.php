@@ -10,7 +10,7 @@ class SaveProduct
 {
     /**
      * @param  array<string, mixed>  $productData
-     * @param  list<array{id?: int|null, sku: string, name: string, price: string, stock: int}>  $variants
+     * @param  list<array{id?: int|null, sku: string, name: string, price: string, stock: int, stock_before?: int|null}>  $variants
      */
     public function execute(User $actor, Product $product, array $productData, array $variants): Product
     {
@@ -26,17 +26,19 @@ class SaveProduct
             $product->fill($productData)->saveOrFail();
 
             foreach ($variants as $index => $row) {
-                $variant = isset($row['id']) ? $product->variants()->find($row['id']) : $product->variants()->make();
+                $variant = isset($row['id']) ? $product->variants()->lockForUpdate()->find($row['id']) : $product->variants()->make();
                 if ($variant === null) {
                     throw ValidationException::withMessages(["variants.$index.id" => 'Varyasyon bu ürüne ait olmalıdır.']);
                 }
 
-                [$whole, $cents] = array_pad(explode('.', str_replace(',', '.', $row['price']), 2), 2, '');
                 $previousStock = (int) $variant->stock;
+                if ($variant->exists && isset($row['stock_before']) && (int) $row['stock_before'] !== $previousStock) {
+                    throw ValidationException::withMessages(["variants.$index.stock" => 'Stok başka bir işlemle değişti. Sayfayı yenileyip tekrar deneyin.']);
+                }
                 $variant->fill([
                     'sku' => strtoupper($row['sku']),
                     'name' => $row['name'],
-                    'price_minor' => ((int) $whole * 100) + (int) str_pad($cents, 2, '0'),
+                    'price_minor' => Money::fromDecimal($row['price']),
                     'stock' => $row['stock'],
                 ])->saveOrFail();
 

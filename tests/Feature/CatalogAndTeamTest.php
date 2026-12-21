@@ -84,6 +84,11 @@ class CatalogAndTeamTest extends TestCase
         ]))->assertSessionHasErrors('variants.0.sku');
         $this->assertDatabaseCount('products', 1);
 
+        $stale = $data;
+        $stale['variants'][0]['stock_before'] = 2;
+        $this->put(route('admin.catalog.update', $product), $stale)->assertSessionHasErrors('variants.0.stock');
+        $this->assertDatabaseHas('variants', ['sku' => 'KUPA-01', 'stock' => 3]);
+
         $data['status'] = 'archived';
         $this->put(route('admin.catalog.update', $product), $data)->assertRedirect();
         $this->get(route('catalog.show', $product->slug))->assertNotFound();

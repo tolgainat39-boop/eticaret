@@ -3,6 +3,7 @@
     <legend class="px-2 font-semibold">Varyasyon</legend>
     @if (isset($variant['id']))
         <input type="hidden" name="variants[{{ $index }}][id]" value="{{ $variant['id'] }}" />
+        <input type="hidden" name="variants[{{ $index }}][stock_before]" value="{{ $variant['stock_before'] ?? '' }}" />
     @endif
     <x-field :name="'variants['.$index.'][name]'" label="Seçenek adı" :value="$variant['name'] ?? null" maxlength="120" required />
     <x-field :name="'variants['.$index.'][sku]'" label="SKU" :value="$variant['sku'] ?? null" maxlength="80" required />

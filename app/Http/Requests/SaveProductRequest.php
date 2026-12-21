@@ -33,11 +33,12 @@ class SaveProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:15000'],
             'status' => ['required', Rule::in(array_keys(Product::STATUSES))],
             'variants' => ['required', 'array', 'list', 'min:1', 'max:100'],
-            'variants.*' => ['required', 'array:id,sku,name,price,stock'],
+            'variants.*' => ['required', 'array:id,sku,name,price,stock,stock_before'],
             'variants.*.id' => ['nullable', 'integer', 'min:1', 'distinct'],
             'variants.*.sku' => ['required', 'string', 'max:80', 'regex:/^[a-zA-Z0-9_-]+$/', 'distinct:ignore_case'],
             'variants.*.name' => ['required', 'string', 'max:120'],
             'variants.*.price' => ['required', 'string', 'regex:/^\d{1,9}(?:[,.]\d{1,2})?$/D'],
+            'variants.*.stock_before' => ['nullable', 'integer', 'between:0,4294967295'],
             'variants.*.stock' => ['required', 'integer', 'between:0,2147483647'],
         ];
     }

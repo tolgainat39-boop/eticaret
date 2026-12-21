@@ -3,6 +3,12 @@
     @can('view-store-settings')
         <a href="{{ route('admin.settings') }}" @if(request()->routeIs('admin.settings')) aria-current="page" @endif>Mağaza ayarları</a>
     @endcan
+    @can('view-orders')
+        <a href="{{ route('admin.orders') }}" @if(request()->routeIs('admin.orders*')) aria-current="page" @endif>Siparişler</a>
+    @endcan
+    @can('update-store-settings')
+        <a href="{{ route('admin.checkout') }}" @if(request()->routeIs('admin.checkout*')) aria-current="page" @endif>Sipariş ayarları</a>
+    @endcan
     @can('view-catalog')
         <a href="{{ route('admin.catalog') }}" @if(request()->routeIs('admin.catalog*')) aria-current="page" @endif>Katalog</a>
     @endcan

@@ -2,6 +2,7 @@
     <section class="mx-auto max-w-md space-y-6">
         <h1 class="text-3xl font-semibold">Hesabım</h1>
         <p>{{ $user->name }} · {{ $user->email }}</p>
+        <p><a class="store-ink underline underline-offset-4" href="{{ route('checkout.history') }}">Siparişlerim</a></p>
         @unless ($user->hasVerifiedEmail())
             <a class="underline underline-offset-4" href="{{ route('verification.notice') }}">E-postayı doğrula</a>
         @endunless

@@ -1,10 +1,12 @@
 <?php
 
-use App\Domain\Store\StoreSettings;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogAdminController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\OrderAdminController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\StoreSettingsController;
 use App\Http\Controllers\TeamController;
 use App\Http\Middleware\RequireStaffTwoFactor;
@@ -12,7 +14,11 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('home', ['store' => StoreSettings::current()]))->name('home');
+Route::get('/', [StorefrontController::class, 'home'])->name('home');
+Route::get('/iletisim', [StorefrontController::class, 'contact'])->name('store.contact');
+Route::get('/kosullar/{slug}', [StorefrontController::class, 'policy'])->name('store.policy');
+Route::get('/magaza-gorsel/{kind}/{key}', [StoreSettingsController::class, 'brand'])
+    ->whereIn('kind', ['logo', 'favicon'])->where('key', '[0-9a-z]{26}\.(png|jpg|webp)')->name('store.brand');
 
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('seo.robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('seo.sitemap');
@@ -26,6 +32,13 @@ Route::middleware('auth.session')->prefix('sepet')->group(function () {
     Route::post('/{variant}', [CartController::class, 'add'])->block()->name('cart.add');
     Route::put('/{variant}', [CartController::class, 'update'])->block()->name('cart.update');
     Route::delete('/{variant}', [CartController::class, 'remove'])->block()->name('cart.remove');
+});
+
+Route::middleware(['auth.session', 'throttle:30,1'])->prefix('siparis')->group(function () {
+    Route::get('/ver', [CheckoutController::class, 'create'])->block()->name('checkout.create');
+    Route::post('/ver', [CheckoutController::class, 'store'])->block()->name('checkout.store');
+    Route::get('/gecmis', [CheckoutController::class, 'history'])->middleware('auth')->name('checkout.history');
+    Route::get('/{order}', [CheckoutController::class, 'receipt'])->whereUlid('order')->name('checkout.receipt');
 });
 
 Route::get('/account', function (Request $request) {
@@ -51,6 +64,14 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
         Route::post('/', [CatalogAdminController::class, 'save'])->name('admin.catalog.store');
         Route::put('/{product}', [CatalogAdminController::class, 'save'])->name('admin.catalog.update');
     });
+    Route::get('/orders', [OrderAdminController::class, 'index'])->middleware('can:view-orders')->name('admin.orders');
+    Route::get('/orders/{order}', [OrderAdminController::class, 'show'])->whereUlid('order')->middleware('can:view-orders')->name('admin.orders.show');
+    Route::put('/orders/{order}', [OrderAdminController::class, 'transition'])
+        ->whereUlid('order')->middleware(['can:view-orders', 'password.confirm'])->name('admin.orders.transition');
+    Route::get('/checkout', [OrderAdminController::class, 'settings'])
+        ->middleware(['can:update-store-settings', 'password.confirm'])->name('admin.checkout');
+    Route::put('/checkout', [OrderAdminController::class, 'updateSettings'])
+        ->middleware(['can:update-store-settings', 'password.confirm'])->name('admin.checkout.update');
     Route::get('/dashboard', fn () => view('admin.dashboard'))->name('admin.home');
     Route::get('/', [StoreSettingsController::class, 'edit'])
         ->middleware(['can:view-store-settings', 'password.confirm'])->name('admin.settings');

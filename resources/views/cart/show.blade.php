@@ -47,6 +47,9 @@
             <section class="rounded-xl bg-teal-950 p-5 text-white" aria-label="Sepet özeti">
                 <p class="text-sm">Ürün ara toplamı</p>
                 <p class="mt-2 text-2xl font-semibold">{{ \App\Domain\Catalog\Money::formatTry($total) }}</p>
+                @if ($checkoutEnabled && !in_array(false, array_column($lines, 'available'), true))
+                    <a class="store-hero-action mt-5 inline-block rounded-full px-4 py-2 font-bold" href="{{ route('checkout.create') }}">Siparişi tamamla</a>
+                @endif
                 <a class="mt-5 inline-block underline underline-offset-4" href="{{ route('catalog.index') }}">Ürünlere dön</a>
             </section>
         </div>

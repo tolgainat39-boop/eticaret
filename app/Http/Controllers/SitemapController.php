@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\Product;
+use App\Domain\Store\StoreSettings;
 use Illuminate\Http\Response;
 
 class SitemapController extends Controller
@@ -22,7 +23,7 @@ class SitemapController extends Controller
         $products = Product::query()->published()->orderBy('id')->forPage($page, self::PAGE_SIZE)->get(['slug', 'updated_at']);
 
         return response()->view('seo.sitemap-products', [
-            'products' => $products, 'firstPage' => $page === 1,
+            'products' => $products, 'store' => $page === 1 ? StoreSettings::current() : null,
         ], 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
