@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Catalog\Category;
+use App\Domain\Catalog\Money;
+use App\Domain\Catalog\Product;
+use App\Domain\Seo\StoreUrl;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class CatalogController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:120'],
+        ]);
+        $search = $filters['q'] ?? null;
+        $category = $filters['category'] ?? null;
+        $products = Product::query()->published()->with('category', 'variants')->latest('id')
+            ->when($category !== null, fn (Builder $query) => $query->whereRelation('category', 'slug', $category))
+            ->when($search !== null, function (Builder $query) use ($search) {
+                $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search ?? '').'%';
+                $query->where(fn (Builder $query) => $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                    ->orWhereHas('variants', fn (Builder $variants) => $variants->whereRaw("LOWER(sku) LIKE LOWER(?) ESCAPE '!'", [$pattern])));
+            })
+            ->paginate(12)->withQueryString();
+
+        return view('catalog.index', [
+            'products' => $products, 'search' => $search, 'category' => $category,
+            'categories' => Category::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function show(string $slug): View
+    {
+        $product = Product::query()->published()->with('category', 'variants')->where('slug', $slug)->firstOrFail();
+
+        $canonical = StoreUrl::route('catalog.show', ['slug' => $product->slug]);
+        $description = $product->description ? Str::limit(Str::squish(strip_tags($product->description)), 160) : null;
+        $offers = $product->variants->map(fn ($variant) => [
+            '@type' => 'Offer',
+            'url' => $canonical,
+            'sku' => $variant->sku,
+            'price' => Money::decimal($variant->price_minor),
+            'priceCurrency' => 'TRY',
+            'availability' => $variant->stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        ])->all();
+
+        $structured = json_encode(array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $product->name,
+            'description' => $description,
+            'offers' => $offers,
+        ]), JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP);
+
+        return view('catalog.show', compact('product', 'canonical', 'description', 'structured'));
+    }
+}

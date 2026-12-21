@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
+    {{ $head ?? '' }}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-stone-50 text-stone-900">
@@ -13,6 +14,8 @@
         <nav aria-label="Ana menü" class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-5">
             <a href="{{ route('home') }}" class="font-semibold">Ana sayfa</a>
             <div class="flex flex-wrap items-center gap-5">
+                <a href="{{ route('catalog.index') }}">Ürünler</a>
+                <a href="{{ route('cart.show') }}">Sepet</a>
                 @auth
                     <a href="{{ route('account') }}">Hesabım</a>
                     <form method="post" action="{{ route('logout') }}">

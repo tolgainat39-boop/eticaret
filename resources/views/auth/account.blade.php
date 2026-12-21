@@ -5,12 +5,12 @@
         @unless ($user->hasVerifiedEmail())
             <a class="underline underline-offset-4" href="{{ route('verification.notice') }}">E-postayı doğrula</a>
         @endunless
-        @if ($user->isOwner())
+        @if ($user->isStaff())
             <div class="space-y-4 border-t border-stone-300 pt-5">
                 <h2 class="text-xl font-semibold">İki adımlı doğrulama</h2>
                 @if ($user->hasEnabledTwoFactorAuthentication())
                     <p>İki adımlı doğrulama etkin. İlk etkinleştirmeden sonra çıkış yapıp tekrar giriş yapın.</p>
-                    <a class="underline underline-offset-4" href="{{ route('admin.settings') }}">Mağaza yönetimi</a>
+                    <a class="underline underline-offset-4" href="{{ route('admin.home') }}">Mağaza yönetimi</a>
                     @if ($hasTwoFactorProof && session('auth.password_confirmed_at') && time() - session('auth.password_confirmed_at') < config('auth.password_timeout'))
                         <details>
                             <summary class="cursor-pointer">Kurtarma kodları</summary>

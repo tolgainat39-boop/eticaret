@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
-use App\Http\Middleware\RequireOwnerTwoFactor;
+use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ class FortifyServiceProvider extends ServiceProvider
             {
                 $user = $request->user();
                 if ($user instanceof User) {
-                    $request->session()->put('two_factor_proof', RequireOwnerTwoFactor::proof($user));
+                    $request->session()->put('two_factor_proof', RequireStaffTwoFactor::proof($user));
                 }
 
                 return parent::toResponse($request);

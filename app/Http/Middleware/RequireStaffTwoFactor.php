@@ -7,12 +7,12 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class RequireOwnerTwoFactor
+class RequireStaffTwoFactor
 {
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        abort_unless($user instanceof User && $user->isOwner(), 403);
+        abort_unless($user instanceof User && $user->isStaff(), 403);
 
         if (! $user->hasEnabledTwoFactorAuthentication()) {
             return redirect()->route('account')->with('notice', 'Yönetim erişimi için iki adımlı doğrulamayı etkinleştirin.');

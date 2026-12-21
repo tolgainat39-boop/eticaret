@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Identity\Permission;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -11,7 +12,7 @@ class UpdateStoreSettings extends FormRequest
     {
         $user = $this->user();
 
-        return $user instanceof User && $user->isOwner();
+        return $user instanceof User && $user->hasPermission(Permission::UpdateStoreSettings);
     }
 
     /** @return array<string, list<string>> */

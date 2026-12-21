@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Domain\Identity\Permission;
+use App\Domain\Identity\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +23,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isOwner(): bool
     {
         return $this->role === 'owner';
+    }
+
+    public function isStaff(): bool
+    {
+        $role = Role::tryFrom($this->role);
+
+        return $role !== null && $role !== Role::Customer;
+    }
+
+    public function hasPermission(Permission $permission): bool
+    {
+        return Role::tryFrom($this->role)?->allows($permission) ?? false;
     }
 
     /**
