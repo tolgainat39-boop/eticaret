@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['category_id', 'name', 'slug', 'description', 'status'])]
 class Product extends Model
@@ -24,6 +25,18 @@ class Product extends Model
     public function variants(): HasMany
     {
         return $this->hasMany(Variant::class);
+    }
+
+    /** @return HasMany<ProductImage, $this> */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class);
+    }
+
+    /** @return HasOne<ProductImage, $this> */
+    public function coverImage(): HasOne
+    {
+        return $this->hasOne(ProductImage::class)->ofMany(['position' => 'min', 'id' => 'min']);
     }
 
     /** @param Builder<self> $query */

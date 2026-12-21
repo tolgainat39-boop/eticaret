@@ -5,6 +5,7 @@ use App\Http\Controllers\CatalogAdminController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderAdminController;
+use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\StoreSettingsController;
@@ -25,6 +26,8 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('seo.sitem
 Route::get('/sitemap/urunler/{page}.xml', [SitemapController::class, 'products'])
     ->where('page', '[1-9][0-9]{0,8}')->name('seo.sitemap.products');
 Route::get('/urunler', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/urun-gorsel/{slug}/{key}', [ProductImageController::class, 'show'])
+    ->where('key', '[0-9a-z]{26}\.(png|jpg|webp)')->name('catalog.image');
 Route::get('/urunler/{slug}', [CatalogController::class, 'show'])->name('catalog.show');
 
 Route::middleware('auth.session')->prefix('sepet')->group(function () {
@@ -60,6 +63,11 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
         Route::post('/categories', [CatalogAdminController::class, 'saveCategory'])->name('admin.catalog.categories.store');
         Route::put('/categories/{category}', [CatalogAdminController::class, 'saveCategory'])->name('admin.catalog.categories.update');
         Route::get('/new', [CatalogAdminController::class, 'edit'])->name('admin.catalog.new');
+        Route::get('/{product}/images', [ProductImageController::class, 'index'])->name('admin.catalog.images');
+        Route::post('/{product}/images', [ProductImageController::class, 'store'])->name('admin.catalog.images.store');
+        Route::get('/{product}/images/{image}', [ProductImageController::class, 'preview'])->name('admin.catalog.images.preview');
+        Route::put('/{product}/images/{image}', [ProductImageController::class, 'update'])->name('admin.catalog.images.update');
+        Route::delete('/{product}/images/{image}', [ProductImageController::class, 'destroy'])->name('admin.catalog.images.destroy');
         Route::get('/{product}', [CatalogAdminController::class, 'edit'])->name('admin.catalog.edit');
         Route::post('/', [CatalogAdminController::class, 'save'])->name('admin.catalog.store');
         Route::put('/{product}', [CatalogAdminController::class, 'save'])->name('admin.catalog.update');

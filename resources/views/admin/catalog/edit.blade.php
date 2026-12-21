@@ -17,6 +17,9 @@
 <x-layout :title="$title">
     <x-admin-nav />
     <h1 class="mb-6 text-3xl font-semibold">{{ $title }}</h1>
+    @if ($product->exists)
+        <a class="store-pill mb-6 inline-block rounded-full px-4 py-2 font-semibold" href="{{ route('admin.catalog.images', $product) }}">Ürün görsellerini yönet</a>
+    @endif
     @if ($categories->isEmpty())
         <p>Ürün eklemek için <a class="underline" href="{{ route('admin.catalog.categories') }}">kategori oluşturun</a>.</p>
     @else

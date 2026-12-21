@@ -4,7 +4,9 @@ namespace App\Domain\Cart;
 
 use App\Domain\Catalog\Variant;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -62,6 +64,26 @@ class ManageCart
         return $result;
     }
 
+    public function quantity(?Authenticatable $user, Session $session): int
+    {
+        $guest = $session->get('guest_cart_id');
+        if ($user === null && ! is_string($guest)) {
+            return 0;
+        }
+
+        return (int) CartItem::query()->whereHas('cart', function (Builder $carts) use ($user, $guest) {
+            $carts->where(function (Builder $scope) use ($user, $guest) {
+                if ($user !== null) {
+                    $scope->where('user_id', $user->getAuthIdentifier());
+                }
+
+                if (is_string($guest)) {
+                    $scope->orWhere(fn (Builder $anonymous) => $anonymous->whereNull('user_id')->whereKey($guest));
+                }
+            });
+        })->sum('quantity');
+    }
+
     public function update(Cart $cart, Variant $variant, int $quantity, bool $increment): void
     {
         $variant->load('product');
@@ -82,7 +104,7 @@ class ManageCart
     {
         $lines = [];
         $total = 0;
-        foreach ($cart?->items()->with('variant.product')->orderBy('id')->get() ?? [] as $item) {
+        foreach ($cart?->items()->with('variant.product.coverImage')->orderBy('id')->get() ?? [] as $item) {
             $available = $item->variant->sellableQuantity() >= $item->quantity;
             $subtotal = $available ? $item->quantity * $item->variant->price_minor : 0;
             $total += $subtotal;

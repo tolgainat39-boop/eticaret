@@ -1,36 +1,57 @@
 <x-layout title="Ürünler">
     <x-slot:head>
-        @if ($search || $category)
+        @if ($search || $category || $inStock || $sort !== 'newest')
             <meta name="robots" content="noindex,follow">
         @endif
-        <link rel="canonical" href="{{ \App\Domain\Seo\StoreUrl::route('catalog.index', $products->currentPage() > 1 && !$search && !$category ? ['page' => $products->currentPage()] : []) }}">
+        <link rel="canonical" href="{{ \App\Domain\Seo\StoreUrl::route('catalog.index', $products->currentPage() > 1 && !$search && !$category && !$inStock && $sort === 'newest' ? ['page' => $products->currentPage()] : []) }}">
     </x-slot:head>
-    <section class="store-hero rounded-[2rem] px-6 py-8 text-white sm:px-10 sm:py-12">
-        <h1 class="text-4xl font-semibold tracking-tight">Ürünler</h1>
-        <form method="get" action="{{ route('catalog.index') }}" class="mt-8 grid gap-4 text-stone-900 sm:grid-cols-[2fr_1fr_auto] sm:items-end">
-            <label class="grid gap-1.5 text-sm font-medium text-white">
+    <section class="store-hero rounded-[1.75rem] px-6 py-8 sm:px-10 sm:py-12">
+        <h1 class="text-4xl font-extrabold tracking-[-0.04em] sm:text-5xl">Ürünler</h1>
+        <form role="search" aria-label="Katalogda ara" method="get" action="{{ route('catalog.index') }}" class="mt-6 grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
+            <label class="grid gap-1.5 text-sm font-semibold">
                 Ürün adı veya SKU
-                <input type="search" name="q" value="{{ $search }}" maxlength="100" class="rounded-lg bg-white px-3 py-2.5 text-stone-900">
+                <input type="search" name="q" value="{{ $search }}" maxlength="100" class="rounded-xl bg-white px-4 py-3 text-stone-900">
             </label>
-            <label class="grid gap-1.5 text-sm font-medium text-white">
-                Kategori
-                <select name="category" class="rounded-lg bg-white px-3 py-2.5 text-stone-900">
+            <div class="grid gap-1.5 text-sm font-semibold">
+                <label for="category-filter">Kategori</label>
+                <select id="category-filter" name="category" class="w-full rounded-xl bg-white px-4 py-3 text-stone-900">
                     <option value="">Tüm kategoriler</option>
                     @foreach ($categories as $item)
                         <option value="{{ $item->slug }}" @selected($category === $item->slug)>{{ $item->name }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div class="grid gap-1.5 text-sm font-semibold">
+                <label for="sort-filter">Sıralama</label>
+                <select id="sort-filter" name="sort" class="w-full rounded-xl bg-white px-4 py-3 text-stone-900">
+                    <option value="newest" @selected($sort === 'newest')>En yeni</option>
+                    <option value="price-asc" @selected($sort === 'price-asc')>Fiyat, düşükten yükseğe</option>
+                    <option value="price-desc" @selected($sort === 'price-desc')>Fiyat, yüksekten düşüğe</option>
+                </select>
+            </div>
+            <button class="store-hero-action rounded-xl px-6 py-3 font-bold">Ara</button>
+            <label class="flex w-fit items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" name="in_stock" value="1" @checked($inStock)> Sadece stoktakiler
             </label>
-            <button class="rounded-lg store-hero-action px-5 py-2.5 font-semibold">Ara</button>
         </form>
     </section>
-    <section aria-label="Ürün listesi" class="mt-8">
-        <p class="mb-4 text-sm text-stone-700">{{ $products->total() }} ürün</p>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section aria-labelledby="catalog-results" class="mt-7">
+        <div class="store-section-title">
+            <h2 id="catalog-results" class="font-semibold text-stone-700">{{ $products->total() }} ürün</h2>
+            @if ($search || $category || $inStock || $sort !== 'newest')
+                <a class="store-header-link" href="{{ route('catalog.index') }}">Filtreleri temizle</a>
+            @endif
+        </div>
+        <div class="grid gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
             @forelse ($products as $product)
                 <x-product-card :product="$product" />
             @empty
-                <p class="col-span-full rounded-xl border border-stone-200 bg-white p-5">Aramanıza uygun ürün bulunamadı. <a class="underline" href="{{ route('catalog.index') }}">Tüm ürünleri göster</a></p>
+                <div class="store-card col-span-full rounded-2xl border bg-white p-6">
+                    <p class="font-semibold">{{ $search || $category || $inStock || $sort !== 'newest' ? 'Aramanıza uygun ürün bulunamadı.' : 'Henüz yayında ürün yok.' }}</p>
+                    @if ($search || $category || $inStock || $sort !== 'newest')
+                        <a class="store-ink mt-3 inline-block underline" href="{{ route('catalog.index') }}">Tüm ürünleri göster</a>
+                    @endif
+                </div>
             @endforelse
         </div>
         <div class="mt-6">{{ $products->links() }}</div>

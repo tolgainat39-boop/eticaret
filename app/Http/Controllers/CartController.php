@@ -15,9 +15,17 @@ class CartController extends Controller
 {
     public function show(Request $request, ManageCart $service): Response
     {
-        return response()->view('cart.show', $service->withCart(
-            $this->customer($request), $request->session(), false, $service->summary(...),
-        ) + ['checkoutEnabled' => StoreSettings::current()->checkoutEnabled()])->header('Cache-Control', 'private, no-store');
+        $store = StoreSettings::current();
+        $summary = $service->withCart($this->customer($request), $request->session(), false, $service->summary(...));
+        $canCheckout = $store->checkoutEnabled()
+            && $summary['lines'] !== []
+            && ! in_array(false, array_column($summary['lines'], 'available'), true);
+
+        return response()->view('cart.show', $summary + [
+            'store' => $store,
+            'canCheckout' => $canCheckout,
+            'shipping' => $canCheckout ? $store->shippingForSubtotal($summary['total']) : null,
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function add(Request $request, Variant $variant, ManageCart $service): RedirectResponse

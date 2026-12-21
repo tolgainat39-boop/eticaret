@@ -51,7 +51,7 @@ class CashOnDelivery
             throw ValidationException::withMessages(['checkout' => 'Sipariş için sepetinize ürün ekleyin.']);
         }
 
-        $shipping = $store->free_shipping_minor !== null && $subtotal >= $store->free_shipping_minor ? 0 : $store->shipping_fee_minor;
+        $shipping = $store->shippingForSubtotal($subtotal);
         $policies = [];
         foreach (StoreSettings::POLICIES as $key => $policy) {
             $policies[$key] = (string) $store->getAttribute($policy['field']);

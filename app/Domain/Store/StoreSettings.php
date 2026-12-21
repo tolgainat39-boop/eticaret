@@ -30,6 +30,15 @@ class StoreSettings extends Model
         return $this->cash_on_delivery_enabled && $this->hasCheckoutPolicies();
     }
 
+    public function shippingForSubtotal(int $subtotal): int
+    {
+        if ($this->free_shipping_minor !== null && $subtotal >= $this->free_shipping_minor) {
+            return 0;
+        }
+
+        return $this->shipping_fee_minor;
+    }
+
     public function hasCheckoutPolicies(): bool
     {
         return filled($this->company_name) && filled($this->company_address)

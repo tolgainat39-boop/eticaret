@@ -15,7 +15,7 @@ class StorefrontController extends Controller
             'store' => StoreSettings::current(),
             'categories' => Category::query()->whereIn('id', Product::query()->published()->select('category_id'))
                 ->orderBy('name')->limit(8)->get(),
-            'products' => Product::query()->published()->with('category', 'variants')->latest('id')->limit(6)->get(),
+            'products' => Product::query()->published()->with('category', 'variants', 'coverImage')->latest('id')->limit(6)->get(),
         ]);
     }
 

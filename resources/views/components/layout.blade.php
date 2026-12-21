@@ -17,35 +17,7 @@
     @if ($identity->announcement && !request()->routeIs('admin.*'))
         <p class="store-announcement px-5 py-2.5 text-center text-sm font-semibold">{{ $identity->announcement }}</p>
     @endif
-    <header class="border-b border-stone-200 bg-white">
-        <nav aria-label="Ana menü" class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
-            <a href="{{ route('home') }}" aria-label="{{ $identity->name }} ana sayfa" class="flex min-w-0 items-center gap-3 font-bold tracking-tight">
-                @if ($logo = $identity->logoUrl())
-                    <img class="max-h-12 max-w-32 object-contain" src="{{ $logo }}" alt="">
-                @else
-                    <span aria-hidden="true" class="store-mark h-8 w-8 shrink-0 rounded-lg"></span>
-                @endif
-                <span class="break-words text-xl">{{ $identity->name }}</span>
-            </a>
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
-                <a class="store-nav-link" href="{{ route('catalog.index') }}" @if(request()->routeIs('catalog.*')) aria-current="page" @endif>Ürünler</a>
-                <a class="store-nav-link" href="{{ route('store.contact') }}" @if(request()->routeIs('store.contact')) aria-current="page" @endif>İletişim</a>
-                @auth
-                    <a class="store-nav-link" href="{{ route('account') }}">Hesabım</a>
-                    <form method="post" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="store-nav-link">Çıkış</button>
-                    </form>
-                @else
-                    <a class="store-nav-link" href="{{ route('login') }}">Giriş</a>
-                    @if ($identity->registration_enabled)
-                        <a class="store-nav-link" href="{{ route('register') }}">Kayıt</a>
-                    @endif
-                @endauth
-                <a class="store-pill rounded-full px-4 py-2" href="{{ route('cart.show') }}">Sepet</a>
-            </div>
-        </nav>
-    </header>
+    <x-store-header :identity="$identity" />
     <main id="content" class="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:py-12">
         @if (session('notice'))
             <p role="status" class="mb-6 rounded-xl bg-teal-50 p-4 text-teal-950">{{ session('notice') }}</p>
