@@ -103,7 +103,7 @@ return [
     |
     */
 
-    'middleware' => ['web', 'auth.session', 'throttle:60,1', EnsureRegistrationEnabled::class, ProtectTwoFactorSettings::class],
+    'middleware' => ['web', 'auth.session', 'throttle:60,1,fortify', EnsureRegistrationEnabled::class, ProtectTwoFactorSettings::class],
 
     /*
     |--------------------------------------------------------------------------
@@ -119,6 +119,8 @@ return [
     'limiters' => [
         'login' => 'login',
         'two-factor' => 'two-factor',
+        'confirm-password' => '6,1,fortify-confirm-password',
+        'verification' => '6,1,fortify-verification',
         'passkeys' => 'passkeys',
     ],
 

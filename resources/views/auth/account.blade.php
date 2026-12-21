@@ -11,7 +11,7 @@
                 @if ($user->hasEnabledTwoFactorAuthentication())
                     <p>İki adımlı doğrulama etkin. İlk etkinleştirmeden sonra çıkış yapıp tekrar giriş yapın.</p>
                     <a class="underline underline-offset-4" href="{{ route('admin.settings') }}">Mağaza yönetimi</a>
-                    @if (session('two_factor_proof') === AppHttpMiddlewareRequireOwnerTwoFactor::proof($user) && session('auth.password_confirmed_at') && time() - session('auth.password_confirmed_at') < config('auth.password_timeout'))
+                    @if ($hasTwoFactorProof && session('auth.password_confirmed_at') && time() - session('auth.password_confirmed_at') < config('auth.password_timeout'))
                         <details>
                             <summary class="cursor-pointer">Kurtarma kodları</summary>
                             <ul class="mt-2 grid grid-cols-2 gap-1 font-mono text-sm">

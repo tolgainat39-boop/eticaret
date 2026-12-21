@@ -56,6 +56,7 @@ class FoundationTest extends TestCase
             'two_factor_confirmed_at' => now(),
         ])->save();
         $this->get(route('admin.settings'))->assertRedirect(route('account'));
+        $this->get(route('account'))->assertOk()->assertDontSee($code);
 
         $this->post(route('logout'))->assertRedirect();
         $this->app['auth']->forgetGuards();
@@ -68,9 +69,13 @@ class FoundationTest extends TestCase
         $this->assertAuthenticatedAs($owner);
         $this->assertNotContains($code, $owner->refresh()->recoveryCodes());
 
-        $this->get(route('admin.settings'))->assertOk();
         $this->put(route('admin.settings.update'), ['name' => 'Yeni Mağaza'])->assertRedirect(route('password.confirm'));
-        $this->post(route('password.confirm.store'), ['password' => 'somut-parola-6432'])->assertRedirect();
+        $this->get(route('admin.settings'))->assertRedirect(route('password.confirm'));
+        for ($request = 0; $request < 6; $request++) {
+            $this->get(route('account'))->assertOk();
+        }
+        $this->post(route('password.confirm.store'), ['password' => 'somut-parola-6432'])->assertRedirect(route('admin.settings'));
+        $this->get(route('admin.settings'))->assertOk();
         $this->put(route('admin.settings.update'), ['name' => 'Yeni Mağaza', 'contact_email' => 'geçersiz'])->assertSessionHasErrors('contact_email');
         $this->put(route('admin.settings.update'), ['name' => 'Yeni Mağaza', 'contact_email' => 'iletisim@example.org'])
             ->assertRedirect(route('admin.settings'));
