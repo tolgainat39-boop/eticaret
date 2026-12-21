@@ -10,6 +10,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 - Kategori, ürün, varyasyon, stok hareketi, katalog araması, üye/misafir sepeti ve ürün SEO başlangıcı hazır. Kalan kabul ve altı görsel geliştirme raporunda.
 - CLI kurulum betiği ve DB ön denetimi hazır. Temiz SQLite kurulumu ve tekrar çalıştırma doğrulandı. Gerçek Plesk, web sihirbazı ve sürüm araçları açık.
 - Mağaza profili ve tema ayarları, koşul sayfaları ve kapıda ödeme yolu tamamlandı. Kalan sipariş işi harici ödeme, iade ve kargo adaptörleridir. Son test ve görseller geliştirme raporunda.
+- Ürün medyası, varyasyon görselleri, ortak mağaza menüsü ve sepet kargo özeti hazır. Güncel ekran görüntüleri geliştirme raporunda.
 - 22 depo becerisi `.agents/skills/` altında. Yeni görev için yalnız eşleşen beceriyi ve gerekiyorsa onun referansını aç. `python3 .agents/scripts/validate-skills.py` ile paketi doğrula.
 
 ## Yeniden giriş noktaları

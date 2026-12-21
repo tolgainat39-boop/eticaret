@@ -45,3 +45,9 @@ Sırlar web kökü dışında ve mağaza bazında saklanır. Kurulum sahibi tek 
 Mağaza kimliği mevcut mağaza ayar kaydını genişletir. Logo ve sekme simgesi özel disk üzerinde değiştirmeye özgü bir anahtarla tutulur. Kamu rotası yalnız güncel dosya anahtarını servis eder. Firma ve politika detayları Blade tarafından kaçışlanır. Site renkleri önceden tanımlanmış ve kaynakta denetlenebilir paletlerdir.
 
 Kapıda ödeme seçeneği varsayılan olarak kapalıdır. Mağaza sahibi firma bilgilerini ve mağaza koşullarını tamamlar, kargo tarifesini girer ve yöntemi açar. Sipariş kaydında güncel varyasyonlar satır kilitleriyle doğrulanır. Fiyat, kargo ve politika anlık görüntüsü kayda alınır. Sipariş, stok düşümü ve sepet temizleme aynı transaction içindedir. Teslimat verisi şifreli saklanır. Üye siparişleri hesaba, misafir erişimi süreli oturum izinlerine bağlıdır. Sipariş, sevk ve tahsilat geçişleri yetki ve denetim kaydıyla ayrı tutulur.
+
+## Katalog medyası ve sepet görünümü
+
+Ürün görselleri özel diskte rastgele anahtarlarla tutulur. Ürün kaydı kilitlenerek kapak ve galeri değişiklikleri uygulanır. Varyasyon eşlemesi aynı ürün içindedir. Kamu rotası yalnız yayındaki ürünün güncel görsellerini sunar. Yönetim önizlemesi katalog izni ve yönetim oturumu gerektirir. Ürün liste ve sepet görünümlerinde kapak ilişkisi önceden yüklenir.
+
+Sepet özeti ve checkout aynı mağaza kargo tarifesini kullanır. Kesin sipariş tutarı ve stok uygunluğu checkout sırasında tekrar doğrulanır.

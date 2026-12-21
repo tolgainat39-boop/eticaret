@@ -1,6 +1,24 @@
 # Geliştirme raporu
 
-## Son teslim
+## Güncel mağaza arayüzü
+
+Ana sayfa, üst menü, ürün liste ve detay sayfaları ve sepet aynı tema paletini kullanır. Yönetimden yüklenen fotoğraflar ürün kartı, galeri, varyasyon, paylaşım ve sepetle bağlantılıdır. Katalogda ürün adı ve SKU araması, kategori, stok ve fiyat sıralaması vardır. Sepet, güncel kargo ücretini ve ücretsiz kargo eşiğini gösterir.
+
+| Ekran | Görsel |
+| --- | --- |
+| Fotoğraflı ana sayfa | [PNG](evidence/storefront-v3/00-ana-sayfa.png) |
+| Katalog filtre ve sıralama | [PNG](evidence/storefront-v3/01-magaza-katalog.png) |
+| Mobil ürün detayı | [PNG](evidence/storefront-v3/02-mobil-urun.png) |
+| Yönetim ürün görselleri | [PNG](evidence/storefront-v3/04-admin-urun-gorselleri.png) |
+| Mobil sepet ve kargo özeti | [PNG](evidence/storefront-v3/06-mobil-sepet.png) |
+| Mobil menü | [PNG](evidence/storefront-v3/10-mobil-menu.png) |
+
+Görseller çalışan uygulamadan alındı. Örnek seramik fotoğrafı ekran doğrulaması için üretildi ve ayrı test mağazasına yüklendi.
+
+PHP 8.4 üzerinde SQLite ve MySQL 8.4 ile ayrı ayrı **22 test ve 329 doğrulama** geçti. Pint, Larastan, Vite ve 22 beceri denetimi başarılı. Chromium'da mobil menü, ürün ve sepet ile yönetimden görsel yükleme ve kapıda ödeme/sipariş akışı doğrulandı. Harici entegrasyonlar ve diğer açık iş alanları [yol haritasında](../ROADMAP.md) izleniyor.
+
+
+## Bir önceki teslim
 
 Mağaza kimliği, firma ve iletişim bilgileri, logo, sekme simgesi, renk paleti, duyuru ve dört politika metni admin panelinden düzenlenebilir. Katalog, iletişim ve yeni ana sayfa aynı mağaza kimliğini kullanır. Metinler gerçek ayarlardan ve katalog kayıtlarından gelir.
 
