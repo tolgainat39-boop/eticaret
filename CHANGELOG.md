@@ -15,3 +15,6 @@
 - Kapıda ödeme, sabit kargo tarifesi, üye/misafir siparişi ve yönetimden sevk/teslim/tahsilat kaydı.
 - Yönetilebilir ürün galerisi, kapak ve varyasyon görselleri, stok filtresi ve fiyat sıralaması.
 - Fotoğraflı ana sayfa, aktif mobil/masaüstü menü, görselli sepet ve kargo özeti.
+- Sahip kontrollü havale/EFT, ödeme vadesi, stok bırakma ve banka mutabakatı.
+- Müşteri iade talepleri, stok iadesi, kısmi/tam finans iadesi ve sipariş CSV çıktısı.
+- Katalog markaları ve marka filtresi.

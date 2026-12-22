@@ -68,3 +68,12 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - **B/F / 01, 11:** Fotoğraflı ana sayfa, aktif mobil ve masaüstü menüler, SKU araması, fiyat sıralaması ve stok filtresi hazır.
 - **C / 03, 04:** Sepet satırlarında görsel ve ürün bağlantısı, başlıkta oturuma bağlı miktar, adet ayarı, kargo özeti ve ücretsiz kargo eşiğine kalan tutar eklendi. Kargo ve stok denetimi checkout ile aynı kurallara bağlıdır.
 - **Doğrulama:** SQLite ve MySQL 8.4 ayrı ayrı 22 test ve 329 doğrulama. Pint, Larastan ve Vite derlemesi başarılı. Chromium'da 1280/390 px ile fotoğraf yükleme, filtre/sıralama, mobil menü, varyasyon, sepet ve kapıda ödeme/sevk/tahsilat doğrulandı. [Geliştirme raporu ve görseller](docs/gelistirme-raporu.md).
+
+### Havale, iade ve katalog markaları
+
+- **C / 03, 05.3, 09:** Mağaza sahibi, doğrulanmış ticari hesabı havale/EFT için kaydedebilir. Sipariş anındaki talimatlar şifreli saklanır. Geçerli tutar ve tekil banka referansı finance onayından sonra sevk mümkün olur. Bekleyen havale için 48 saatlik süre, zamanlayıcı ve tek seferlik stok iadesi eklendi.
+- **C / 03, 05.3:** Müşteri sipariş satırı için iade talebi açabilir. Yetkili ekip teslim alınan sağlam adedi stoka ekleyebilir. Finans, haricen yapılan iadeyi işlem referansıyla kaydeder. Kısmi ve tam iade tutarları, satın alınan adet ile ürün ve kargo toplamlarıyla sınırlanır. İade ödemesi banka veya kasa işlemi olarak yapılır.
+- **05.3 / E:** Sipariş numarası, tarih, ödeme, sevk ve sipariş durumu filtreleri ile kişisel verileri içermeyen, finans yetkili CSV çıktısı tamamlandı.
+- **B / 01, 05.2:** Marka oluşturma/düzenleme, ürüne marka atama, marka filtresi, marka araması ve ürün yapılandırılmış verisinde marka eklendi.
+- **Açık kabul:** Kart ve servis webhook'ları, gerçek taşıyıcı, vergi/fatura, otomasyonlar, web kurulum ve gerçek Plesk. Havale banka hareketi bağımsız olarak teyit edilmelidir. Vadesi geçtikten sonra gelen para için müşteri hizmetleri ve finans mutabakatı gerekir.
+- **Doğrulama:** PHP 8.4 ile SQLite ve MySQL 8.4 üzerinde ayrı ayrı 27 test ve 447 doğrulama. Pint, Larastan ve Vite geçti. Chromium'da havale, CSV, tahsilat, teslim ve kısmi iade doğrulandı.

@@ -58,3 +58,9 @@ Yönetim panelinde **Mağaza ayarları** sayfasından firma ve iletişim bilgile
 **Sipariş ayarları** sayfasında sabit kargo bedeli ve isteğe bağlı ücretsiz kargo sınırı tanımlanır. Firma bilgileri ile satış, teslimat, iade ve gizlilik metinleri girildikten sonra kapıda ödeme açılabilir. Siparişler Türkiye içi il ve ilçe alanlarını kullanır. Kargo ve tahsilat durumları yönetim panelinde izinli kullanıcı tarafından kaydedilir. Harici ödeme ve taşıyıcı entegrasyonları ile vergi/fatura kabul durumları [ROADMAP.md](ROADMAP.md) içindedir.
 
 **Katalog → Düzenle → Ürün görsellerini yönet** sayfasında ürün başına sekiz JPG, PNG veya WebP dosyası yüklenebilir. Görselleri açıklayabilir, kapak seçebilir veya aynı ürünün varyasyonuna bağlayabilirsiniz. Ürün yayına alındığında fotoğraflar katalog, ürün detayı ve sepette görünür.
+
+## Havale ve iade
+
+**Yönetim → Sipariş ayarları** altında mağaza sahibi banka kaydından doğruladığı ticari hesabı ekleyebilir. Havale siparişinde alıcı hesabı ve son ödeme zamanı gösterilir. Finans, banka hareketini teyit ettikten sonra sipariş tutarını ve işlem referansını kaydeder. Vadesi geçen ödenmemiş havale stoklarını bırakmak için sunucuda Laravel zamanlayıcısını her dakika çalıştırın.
+
+Teslim edilmiş ve ödenmiş sipariş için müşteri iade talebi açabilir. Sipariş ekibi ürünü teslim alır ve yeniden satışa uygun adedi stoklara ekler. Finans, müşteriye yapılan ödemenin tutarını ve banka veya kasa işlem numarasını kaydeder.

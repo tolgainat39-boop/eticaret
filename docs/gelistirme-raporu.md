@@ -1,5 +1,16 @@
 # Geliştirme raporu
 
+## Havale, iade ve marka teslimi
+
+Ticari hesap ayarı, siparişe özgü havale talimatı, stok rezervasyonu süresi, yetkili banka teyidi, kısmi iade, sipariş filtreleri ve CSV çıktısı tamamlandı. Marka yönetimi ve mağaza filtresi eklendi.
+
+Chromium akışı ayrı test mağazasında havale ayarından CSV çıktısı, sevk, teslim ve kısmi iade kaydına kadar geçti. Görsellerde test verisi kullanıldı. Gerçek ödeme yapılmadı.
+
+- [Havale talimatları](evidence/payment-returns/01-havale-talimatlari.png)
+- [Yönetim iade ekranı](evidence/payment-returns/02-yonetim-kismi-iade.png)
+- [Müşteri iade durumu](evidence/payment-returns/03-musteri-iade-durumu.png)
+
+
 ## Güncel mağaza arayüzü
 
 Ana sayfa, üst menü, ürün liste ve detay sayfaları ve sepet aynı tema paletini kullanır. Yönetimden yüklenen fotoğraflar ürün kartı, galeri, varyasyon, paylaşım ve sepetle bağlantılıdır. Katalogda ürün adı ve SKU araması, kategori, stok ve fiyat sıralaması vardır. Sepet, güncel kargo ücretini ve ücretsiz kargo eşiğini gösterir.

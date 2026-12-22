@@ -11,6 +11,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 - CLI kurulum betiği ve DB ön denetimi hazır. Temiz SQLite kurulumu ve tekrar çalıştırma doğrulandı. Gerçek Plesk, web sihirbazı ve sürüm araçları açık.
 - Mağaza profili ve tema ayarları, koşul sayfaları ve kapıda ödeme yolu tamamlandı. Kalan sipariş işi harici ödeme, iade ve kargo adaptörleridir. Son test ve görseller geliştirme raporunda.
 - Ürün medyası, varyasyon görselleri, ortak mağaza menüsü ve sepet kargo özeti hazır. Güncel ekran görüntüleri geliştirme raporunda.
+- Havale/EFT, süre sonu stok iadesi, müşteri iade talebi ve mali iade kaydı, sipariş CSV çıktısı ve marka filtresi eklendi. Kart ve harici sağlayıcı kabulü açık.
 - 22 depo becerisi `.agents/skills/` altında. Yeni görev için yalnız eşleşen beceriyi ve gerekiyorsa onun referansını aç. `python3 .agents/scripts/validate-skills.py` ile paketi doğrula.
 
 ## Yeniden giriş noktaları
