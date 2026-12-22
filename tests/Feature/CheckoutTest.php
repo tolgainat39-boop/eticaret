@@ -110,6 +110,168 @@ class CheckoutTest extends TestCase
         $this->assertSame('delivered', $order->shipping_status);
     }
 
+    public function test_bank_transfer_is_owner_configured_snapshot_based_and_finance_verified(): void
+    {
+        $this->configureStore();
+        $firstIban = 'TR200000000000000000000001';
+        $secondIban = 'TR900000000000000000000002';
+        $bank = [
+            'bank_transfer_enabled' => 1, 'bank_name' => 'Test bankası', 'beneficiary' => 'Test firma',
+            'iban' => $firstIban, 'confirmed_account' => 1,
+        ];
+        $this->staff('administrator');
+        $this->put(route('admin.checkout.bank'), $bank)->assertForbidden();
+        $this->staff('owner');
+        $this->put(route('admin.checkout.bank'), array_replace($bank, ['iban' => 'TR000000000000000000000001']))
+            ->assertSessionHasErrors('iban')->assertSessionMissing('_old_input.iban');
+        $this->put(route('admin.checkout.bank'), $bank)->assertRedirect(route('admin.checkout'));
+        $this->assertStringNotContainsString($firstIban, DB::table('store_settings')->value('bank_account'));
+        $this->assertStringNotContainsString($firstIban, DB::table('audit_logs')->where('event', 'checkout.bank_transfer.updated')->value('context'));
+        $this->get(route('admin.checkout'))->assertOk()->assertDontSee($firstIban)->assertSee('IBAN sonu 0001');
+
+        $variant = $this->variant();
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->get(route('checkout.create'))->assertOk()->assertSee('Havale / EFT')->assertDontSee($firstIban);
+        $this->post(route('checkout.store'), $this->delivery(array_key_last(session('checkout_quotes'))) + ['payment_method' => 'bank_transfer'])
+            ->assertRedirect();
+        $order = Order::query()->sole();
+        $this->assertSame('bank_transfer', $order->payment_method);
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertSame(2, $variant->refresh()->stock);
+        $this->get(route('checkout.receipt', $order))->assertOk()->assertSee($firstIban);
+
+        $this->staff('owner');
+        $this->put(route('admin.checkout.bank'), array_replace($bank, ['iban' => $secondIban]))->assertRedirect();
+        $this->put(route('admin.orders.transition', $order), ['action' => 'ship', 'tracking_number' => 'TEST-01'])->assertSessionHasErrors('action');
+        $this->put(route('admin.orders.transition', $order), [
+            'action' => 'collect', 'received_amount' => '1,00', 'payment_reference' => 'BANK-001',
+        ])->assertSessionHasErrors('received_amount');
+        $this->actingAs($buyer)->get(route('checkout.receipt', $order))->assertOk()->assertSee($firstIban)->assertDontSee($secondIban);
+
+        $this->staff('finance');
+        $this->put(route('admin.orders.transition', $order), [
+            'action' => 'collect', 'received_amount' => '200,00', 'payment_reference' => 'BANK-001',
+        ])->assertRedirect(route('admin.orders.show', $order));
+        $this->assertSame('paid', $order->refresh()->payment_status);
+        $this->staff('orders');
+        $this->put(route('admin.orders.transition', $order), ['action' => 'ship', 'tracking_number' => 'TEST-01'])->assertRedirect();
+        $this->assertSame('shipped', $order->refresh()->shipping_status);
+    }
+
+    public function test_expired_unpaid_bank_transfers_restore_stock_once(): void
+    {
+        $this->configureStore();
+        StoreSettings::current()->forceFill([
+            'bank_transfer_enabled' => true,
+            'bank_account' => ['bank' => 'Test', 'beneficiary' => 'Test', 'iban' => 'TR200000000000000000000001'],
+        ])->saveOrFail();
+        $variant = $this->variant();
+        $this->post(route('cart.add', $variant), ['quantity' => 2])->assertRedirect();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()) + ['payment_method' => 'bank_transfer'])->assertRedirect();
+        $order = Order::query()->sole();
+        $this->artisan('orders:expire-bank-transfers')->expectsOutput('Expired bank transfers: 0')->assertSuccessful();
+        $this->assertSame(1, $variant->refresh()->stock);
+
+        $this->travel(49)->hours();
+        $this->get(route('checkout.receipt', $order))->assertOk()->assertSee('Bu siparişe havale yapmayın')->assertDontSee('TR200000000000000000000001');
+        $this->artisan('orders:expire-bank-transfers')->expectsOutput('Expired bank transfers: 1')->assertSuccessful();
+        $this->artisan('orders:expire-bank-transfers')->expectsOutput('Expired bank transfers: 0')->assertSuccessful();
+        $this->assertSame(3, $variant->refresh()->stock);
+        $this->assertSame('expired', $order->refresh()->payment_status);
+    }
+
+    public function test_partial_returns_separate_customer_request_restock_and_finance_recording(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post(route('cart.add', $variant), ['quantity' => 2])->assertRedirect();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertRedirect();
+        $order = Order::query()->sole();
+        $item = $order->items()->sole();
+        $this->post(route('checkout.return', $order), ['item_id' => $item->id, 'quantity' => 1, 'reason' => 'Uygun değil'])
+            ->assertSessionHasErrors('quantity');
+
+        $this->staff('owner');
+        $this->put(route('admin.orders.transition', $order), ['action' => 'ship', 'tracking_number' => 'TEST-01'])->assertRedirect();
+        $this->put(route('admin.orders.transition', $order), ['action' => 'deliver'])->assertRedirect();
+        $this->put(route('admin.orders.transition', $order), ['action' => 'collect'])->assertRedirect();
+
+        $this->actingAs(User::factory()->create())->post(route('checkout.return', $order), [
+            'item_id' => $item->id, 'quantity' => 1, 'reason' => 'Yetkisiz',
+        ])->assertNotFound();
+        $this->actingAs($buyer)->post(route('checkout.return', $order), [
+            'item_id' => $item->id, 'quantity' => 1, 'reason' => 'Uygun değil',
+        ])->assertRedirect(route('checkout.receipt', $order));
+        $first = $item->returns()->sole();
+        $this->assertStringNotContainsString('Uygun değil', DB::table('order_returns')->value('reason'));
+        $this->post(route('checkout.return', $order), ['item_id' => $item->id, 'quantity' => 2, 'reason' => 'Fazla adet'])
+            ->assertSessionHasErrors('quantity');
+        $this->get(route('checkout.receipt', $order))->assertOk()->assertSee('Talep alındı');
+
+        $this->staff('orders');
+        $this->post(route('admin.returns.receive', [$order, $first]), ['restock' => 2])->assertSessionHasErrors('restock');
+        $this->post(route('admin.returns.receive', [$order, $first]), ['restock' => 1])->assertRedirect();
+        $this->post(route('admin.returns.receive', [$order, $first]), ['restock' => 1])->assertSessionHasErrors('return');
+        $this->assertSame(2, $variant->refresh()->stock);
+        $this->post(route('admin.returns.refund', [$order, $first]), [
+            'refund_amount' => '150,00', 'refund_reference' => 'R-1', 'refund_confirmed' => 1,
+        ])->assertForbidden();
+
+        $this->staff('finance');
+        $this->post(route('admin.returns.refund', [$order, $first]), [
+            'refund_amount' => '201,00', 'refund_reference' => 'R-1', 'refund_confirmed' => 1,
+        ])->assertSessionHasErrors('refund_amount');
+        $this->post(route('admin.returns.refund', [$order, $first]), [
+            'refund_amount' => '200,00', 'refund_reference' => 'R-1', 'refund_confirmed' => 1,
+        ])->assertRedirect();
+        $this->assertSame('part_refunded', $order->refresh()->payment_status);
+
+        $this->actingAs($buyer)->post(route('checkout.return', $order), [
+            'item_id' => $item->id, 'quantity' => 1, 'reason' => 'İkinci ürün',
+        ])->assertRedirect();
+        $last = $item->returns()->where('id', '!=', $first->id)->sole();
+        $this->staff('owner');
+        $this->post(route('admin.returns.receive', [$order, $last]), ['restock' => 0])->assertRedirect();
+        $this->post(route('admin.returns.refund', [$order, $last]), [
+            'refund_amount' => '151,00', 'refund_reference' => 'R-2', 'refund_confirmed' => 1,
+        ])->assertSessionHasErrors('refund_amount');
+        $this->post(route('admin.returns.refund', [$order, $last]), [
+            'refund_amount' => '150,00', 'refund_reference' => 'R-1', 'refund_confirmed' => 1,
+        ])->assertSessionHasErrors('refund_reference');
+        $this->post(route('admin.returns.refund', [$order, $last]), [
+            'refund_amount' => '150,00', 'refund_reference' => 'R-2', 'refund_confirmed' => 1,
+        ])->assertRedirect();
+        $this->assertSame('refunded', $order->refresh()->payment_status);
+        $this->assertSame(2, $variant->refresh()->stock);
+    }
+
+    public function test_order_filters_and_csv_exclude_private_customer_fields(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertRedirect();
+        $order = Order::query()->sole();
+
+        $this->staff('orders');
+        $this->get(route('admin.orders', ['number' => strtoupper($order->id), 'payment_status' => 'pending']))
+            ->assertOk()->assertSee($order->id);
+        $this->get(route('admin.orders', ['payment_status' => 'paid']))->assertOk()->assertDontSee($order->id);
+        $this->get(route('admin.orders.export'))->assertForbidden();
+
+        $this->staff('finance');
+        $this->get(route('admin.orders', ['to' => now()->timezone('Europe/Istanbul')->toDateString()]))
+            ->assertOk()->assertSee($order->id);
+        $csv = $this->get(route('admin.orders.export', ['method' => 'cash_on_delivery']))
+            ->assertOk()->assertDownload('siparisler.csv')->streamedContent();
+        $this->assertStringContainsString($order->id, $csv);
+        $this->assertStringContainsString('200.00', $csv);
+        $this->assertStringNotContainsString('teslimat@example.org', $csv);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'order.exported']);
+    }
+
     private function configureStore(): void
     {
         StoreSettings::current()->forceFill([

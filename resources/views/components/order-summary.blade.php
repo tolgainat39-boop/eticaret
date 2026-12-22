@@ -2,7 +2,7 @@
 <dl class="store-card mb-6 grid gap-4 rounded-2xl border bg-white p-5 sm:grid-cols-2">
     <div><dt class="font-semibold">Sipariş</dt><dd class="break-all">{{ $order->id }}</dd></div>
     <div><dt class="font-semibold">Durum</dt><dd>{{ $order::STATUSES[$order->status] }}</dd></div>
-    <div><dt class="font-semibold">Kapıda ödeme</dt><dd>{{ $order::PAYMENTS[$order->payment_status] }}</dd></div>
+    <div><dt class="font-semibold">{{ $order->paymentLabel() }}</dt><dd>{{ $order::PAYMENTS[$order->payment_status] }}</dd></div>
     <div><dt class="font-semibold">Kargo</dt><dd>{{ $order::SHIPPING[$order->shipping_status] }} @if ($order->tracking_number) · {{ $order->tracking_number }} @endif</dd></div>
 </dl>
 <ul class="store-card divide-y divide-stone-200 rounded-2xl border bg-white">

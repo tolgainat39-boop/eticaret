@@ -20,7 +20,16 @@
             </div>
         </fieldset>
         <section class="store-card rounded-2xl border bg-white p-5">
-            <h2 class="text-xl font-bold">Kapıda ödeme</h2>
+            <h2 class="text-xl font-bold">Ödeme yöntemi</h2>
+            <fieldset class="my-3 grid gap-2">
+                <legend class="sr-only">Ödeme yöntemi seçin</legend>
+                @foreach ($quote['methods'] as $method => $label)
+                    <label class="flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold">
+                        <input type="radio" name="payment_method" value="{{ $method }}" @checked(old('payment_method', array_key_first($quote['methods'])) === $method) required>
+                        {{ $label }}
+                    </label>
+                @endforeach
+            </fieldset>
             <ul class="my-4 grid gap-2 text-sm">
                 @foreach ($quote['lines'] as $line)
                     <li class="flex justify-between gap-2"><span>{{ $line['quantity'] }} × {{ $line['name'] }} · {{ $line['option_name'] }}</span><strong>{{ \App\Domain\Catalog\Money::formatTry($line['quantity'] * $line['unit_price_minor']) }}</strong></li>

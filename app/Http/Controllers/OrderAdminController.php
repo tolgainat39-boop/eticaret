@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\Money;
-use App\Domain\Catalog\Variant;
 use App\Domain\Orders\Order;
+use App\Domain\Orders\OrderSearch;
+use App\Domain\Orders\PaymentMethod;
+use App\Domain\Orders\ReleaseOrderStock;
+use App\Domain\Orders\TurkishIban;
 use App\Domain\Store\StoreSettings;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,17 +17,53 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderAdminController extends Controller
 {
-    public function index(): View
+    public function index(Request $request, OrderSearch $search): View
     {
-        return view('admin.orders', ['orders' => Order::query()->latest('id')->paginate(20)]);
+        $filters = $search->filters($request);
+
+        return view('admin.orders', [
+            'orders' => $search->query($filters)->latest('id')->paginate(20)->appends($filters),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function export(Request $request, OrderSearch $search): StreamedResponse
+    {
+        $filters = $search->filters($request);
+        $query = $search->query($filters)->select([
+            'id', 'status', 'shipping_status', 'payment_status', 'payment_method',
+            'created_at', 'subtotal_minor', 'shipping_minor', 'total_minor', 'currency',
+        ]);
+
+        $this->audit($request, 'order.exported', []);
+
+        return response()->streamDownload(function () use ($query) {
+            $stream = fopen('php://output', 'w');
+            if ($stream === false) {
+                return;
+            }
+
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['Sipariş', 'Tarih (TSİ)', 'Sipariş durumu', 'Ödeme yöntemi', 'Ödeme durumu', 'Kargo durumu', 'Ürünler', 'Kargo', 'Toplam', 'Para birimi'], ';', '"', '');
+            foreach ($query->lazyByIdDesc(200) as $order) {
+                fputcsv($stream, [
+                    $order->id, $order->created_at?->setTimezone('Europe/Istanbul')->format('Y-m-d H:i:s'),
+                    Order::STATUSES[$order->status], $order->paymentLabel(), Order::PAYMENTS[$order->payment_status],
+                    Order::SHIPPING[$order->shipping_status], Money::decimal($order->subtotal_minor),
+                    Money::decimal($order->shipping_minor), Money::decimal($order->total_minor), $order->currency,
+                ], ';', '"', '');
+            }
+            fclose($stream);
+        }, 'siparisler.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
     }
 
     public function show(Order $order): View
     {
-        return view('admin.order', ['order' => $order->load('items')]);
+        return view('admin.order', ['order' => $order->load('items.returns')]);
     }
 
     public function settings(): View
@@ -60,51 +100,112 @@ class OrderAdminController extends Controller
         return to_route('admin.checkout')->with('notice', 'Sipariş ayarları kaydedildi.');
     }
 
-    public function transition(Request $request, Order $order): RedirectResponse
+    public function bankSettings(Request $request): RedirectResponse
+    {
+        $fields = $request->validate([
+            'bank_transfer_enabled' => ['required', 'boolean'],
+            'bank_name' => ['required_with:iban', 'nullable', 'string', 'max:120'],
+            'beneficiary' => ['required_with:iban', 'nullable', 'string', 'max:150'],
+            'iban' => ['required_with:bank_name,beneficiary', 'nullable', 'string', 'max:40'],
+            'confirmed_account' => ['nullable', 'accepted'],
+        ]);
+        $replacement = null;
+        if (isset($fields['iban'])) {
+            $iban = TurkishIban::normalize($fields['iban']);
+            if (! TurkishIban::valid($iban)) {
+                throw ValidationException::withMessages(['iban' => 'Geçerli bir Türkiye IBAN’ı girin.']);
+            }
+            if (! isset($fields['confirmed_account'])) {
+                throw ValidationException::withMessages(['confirmed_account' => 'Hesap unvanını ve IBAN’ı banka kaydıyla karşılaştırıp doğrulayın.']);
+            }
+
+            $replacement = ['bank' => $fields['bank_name'], 'beneficiary' => $fields['beneficiary'], 'iban' => $iban];
+        }
+
+        DB::transaction(function () use ($fields, $replacement, $request) {
+            $store = StoreSettings::query()->lockForUpdate()->findOrFail(1);
+            $existing = $store->bank_account;
+            $enabled = (bool) $fields['bank_transfer_enabled'];
+            if ($enabled && (($replacement === null && $existing === null) || ! $store->hasCheckoutPolicies())) {
+                throw ValidationException::withMessages(['bank_transfer_enabled' => 'Önce doğrulanmış ticari hesabı ve mağaza koşullarını kaydedin.']);
+            }
+            if (($replacement !== null && $replacement !== $existing) || $enabled !== $store->bank_transfer_enabled) {
+                $store->forceFill(['bank_account' => $replacement ?? $existing, 'bank_transfer_enabled' => $enabled])->saveOrFail();
+                $this->audit($request, 'checkout.bank_transfer.updated', [
+                    'enabled' => $enabled ? '1' : '0',
+                    'last_four' => substr(($replacement ?? $existing)['iban'] ?? '', -4),
+                ]);
+            }
+        });
+
+        return to_route('admin.checkout')->with('notice', 'Havale ayarları kaydedildi. Önceki siparişlerin ödeme bilgileri korunur.');
+    }
+
+    public function transition(Request $request, Order $order, ReleaseOrderStock $stock): RedirectResponse
     {
         $data = $request->validate([
             'action' => ['required', Rule::in(['ship', 'deliver', 'collect', 'cancel'])],
             'tracking_number' => ['required_if:action,ship', 'nullable', 'string', 'max:80'],
+            'received_amount' => ['nullable', 'string', 'regex:/^\d{1,14}(?:[,.]\d{1,2})?$/D'],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
         ]);
         Gate::authorize($data['action'] === 'collect' ? 'collect-orders' : 'fulfil-orders');
 
-        DB::transaction(function () use ($order, $data, $request) {
-            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
-            $action = $data['action'];
-            $changes = match ($action) {
-                'ship' => $order->status === 'received' && $order->shipping_status === 'pending'
-                    ? ['shipping_status' => 'shipped', 'tracking_number' => $data['tracking_number']] : [],
-                'deliver' => $order->shipping_status === 'shipped'
-                    ? ['shipping_status' => 'delivered', 'status' => 'fulfilled'] : [],
-                'collect' => $order->shipping_status === 'delivered' && $order->payment_status === 'pending'
-                    ? ['payment_status' => 'paid'] : [],
-                'cancel' => $order->status === 'received' && $order->shipping_status === 'pending' && $order->payment_status === 'pending'
-                    ? ['status' => 'cancelled', 'payment_status' => 'cancelled', 'shipping_status' => 'cancelled'] : [],
-                default => [],
-            };
+        try {
+            DB::transaction(function () use ($order, $data, $request, $stock) {
+                $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+                $action = $data['action'];
+                $changes = match ($action) {
+                    'ship' => $order->canShip()
+                        ? ['shipping_status' => 'shipped', 'tracking_number' => $data['tracking_number']] : [],
+                    'deliver' => $order->shipping_status === 'shipped'
+                        ? ['shipping_status' => 'delivered', 'status' => 'fulfilled'] : [],
+                    'collect' => $order->canCollect() ? $this->collection($order, $data) : [],
+                    'cancel' => $order->canCancel()
+                        ? ['status' => 'cancelled', 'payment_status' => 'cancelled', 'shipping_status' => 'cancelled'] : [],
+                    default => [],
+                };
 
-            if ($changes === []) {
-                throw ValidationException::withMessages(['action' => 'Siparişin güncel durumu bu işleme izin vermiyor.']);
-            }
-
-            if ($action === 'cancel') {
-                foreach ($order->items()->orderBy('variant_id')->get() as $item) {
-                    $variant = Variant::query()->lockForUpdate()->findOrFail($item->variant_id);
-                    $previous = $variant->stock;
-                    $variant->stock += $item->quantity;
-                    $variant->saveOrFail();
-                    DB::table('stock_movements')->insert([
-                        'variant_id' => $variant->id, 'user_id' => $request->user()?->getAuthIdentifier(),
-                        'previous_stock' => $previous, 'new_stock' => $variant->stock, 'created_at' => now(),
-                    ]);
+                if ($changes === []) {
+                    throw ValidationException::withMessages(['action' => 'Siparişin güncel durumu bu işleme izin vermiyor.']);
                 }
-            }
 
-            $order->forceFill($changes)->saveOrFail();
-            $this->audit($request, 'order.'.$action, ['order_id' => $order->id]);
-        }, 3);
+                if ($action === 'cancel') {
+                    $stock->execute($order, $request->user()?->id);
+                }
+
+                $order->forceFill($changes)->saveOrFail();
+                $this->audit($request, 'order.'.$action, ['order_id' => $order->id]);
+            }, 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            if (Order::query()->where('payment_reference', $data['payment_reference'] ?? null)->whereNotNull('payment_reference')->exists()) {
+                throw ValidationException::withMessages(['payment_reference' => 'Banka işlem numarası başka bir siparişte kullanılmış.']);
+            }
+            throw $exception;
+        }
 
         return to_route('admin.orders.show', $order)->with('notice', 'Sipariş durumu güncellendi.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function collection(Order $order, array $data): array
+    {
+        $changes = ['payment_status' => 'paid', 'paid_at' => now()];
+        if ($order->payment_method !== PaymentMethod::BankTransfer->value) {
+            return $changes;
+        }
+
+        if (! isset($data['received_amount']) || Money::fromDecimal($data['received_amount']) !== $order->total_minor) {
+            throw ValidationException::withMessages(['received_amount' => 'Banka hareketindeki tutar, sipariş toplamıyla aynı olmalıdır.']);
+        }
+        if (! filled($data['payment_reference'] ?? null)) {
+            throw ValidationException::withMessages(['payment_reference' => 'Banka hareketindeki işlem numarasını girin.']);
+        }
+
+        return $changes + ['payment_reference' => $data['payment_reference']];
     }
 
     /** @param array<string, string> $context */

@@ -5,6 +5,7 @@ use App\Http\Controllers\CatalogAdminController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderAdminController;
+use App\Http\Controllers\OrderReturnAdminController;
 use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StorefrontController;
@@ -41,6 +42,7 @@ Route::middleware(['auth.session', 'throttle:30,1'])->prefix('siparis')->group(f
     Route::get('/ver', [CheckoutController::class, 'create'])->block()->name('checkout.create');
     Route::post('/ver', [CheckoutController::class, 'store'])->block()->name('checkout.store');
     Route::get('/gecmis', [CheckoutController::class, 'history'])->middleware('auth')->name('checkout.history');
+    Route::post('/{order}/iade', [CheckoutController::class, 'requestReturn'])->whereUlid('order')->block()->name('checkout.return');
     Route::get('/{order}', [CheckoutController::class, 'receipt'])->whereUlid('order')->name('checkout.receipt');
 });
 
@@ -62,6 +64,9 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
         Route::get('/categories', [CatalogAdminController::class, 'categories'])->name('admin.catalog.categories');
         Route::post('/categories', [CatalogAdminController::class, 'saveCategory'])->name('admin.catalog.categories.store');
         Route::put('/categories/{category}', [CatalogAdminController::class, 'saveCategory'])->name('admin.catalog.categories.update');
+        Route::get('/brands', [CatalogAdminController::class, 'brands'])->name('admin.catalog.brands');
+        Route::post('/brands', [CatalogAdminController::class, 'saveBrand'])->name('admin.catalog.brands.store');
+        Route::put('/brands/{brand}', [CatalogAdminController::class, 'saveBrand'])->name('admin.catalog.brands.update');
         Route::get('/new', [CatalogAdminController::class, 'edit'])->name('admin.catalog.new');
         Route::get('/{product}/images', [ProductImageController::class, 'index'])->name('admin.catalog.images');
         Route::post('/{product}/images', [ProductImageController::class, 'store'])->name('admin.catalog.images.store');
@@ -73,13 +78,22 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
         Route::put('/{product}', [CatalogAdminController::class, 'save'])->name('admin.catalog.update');
     });
     Route::get('/orders', [OrderAdminController::class, 'index'])->middleware('can:view-orders')->name('admin.orders');
+    Route::get('/orders/export', [OrderAdminController::class, 'export'])
+        ->middleware(['can:collect-orders', 'password.confirm', 'throttle:10,1'])->name('admin.orders.export');
     Route::get('/orders/{order}', [OrderAdminController::class, 'show'])->whereUlid('order')->middleware('can:view-orders')->name('admin.orders.show');
     Route::put('/orders/{order}', [OrderAdminController::class, 'transition'])
         ->whereUlid('order')->middleware(['can:view-orders', 'password.confirm'])->name('admin.orders.transition');
+    Route::middleware(['can:view-orders', 'password.confirm'])->prefix('orders/{order}/returns/{return}')->group(function () {
+        Route::post('/receive', [OrderReturnAdminController::class, 'receive'])->name('admin.returns.receive');
+        Route::post('/reject', [OrderReturnAdminController::class, 'reject'])->name('admin.returns.reject');
+        Route::post('/refund', [OrderReturnAdminController::class, 'refund'])->name('admin.returns.refund');
+    });
     Route::get('/checkout', [OrderAdminController::class, 'settings'])
         ->middleware(['can:update-store-settings', 'password.confirm'])->name('admin.checkout');
     Route::put('/checkout', [OrderAdminController::class, 'updateSettings'])
         ->middleware(['can:update-store-settings', 'password.confirm'])->name('admin.checkout.update');
+    Route::put('/checkout/bank', [OrderAdminController::class, 'bankSettings'])
+        ->middleware(['can:manage-team', 'password.confirm'])->name('admin.checkout.bank');
     Route::get('/dashboard', fn () => view('admin.dashboard'))->name('admin.home');
     Route::get('/', [StoreSettingsController::class, 'edit'])
         ->middleware(['can:view-store-settings', 'password.confirm'])->name('admin.settings');

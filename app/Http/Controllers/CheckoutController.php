@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Domain\Cart\Cart;
 use App\Domain\Cart\ManageCart;
-use App\Domain\Orders\CashOnDelivery;
+use App\Domain\Orders\ManageReturns;
 use App\Domain\Orders\Order;
+use App\Domain\Orders\PaymentMethod;
+use App\Domain\Orders\PlaceOrder;
 use App\Domain\Store\StoreSettings;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -13,11 +15,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function create(Request $request, ManageCart $carts, CashOnDelivery $payment): Response|RedirectResponse
+    public function create(Request $request, ManageCart $carts, PlaceOrder $payment): Response|RedirectResponse
     {
         $store = StoreSettings::current();
         $user = $this->customer($request);
@@ -30,7 +33,7 @@ class CheckoutController extends Controller
         $key = (string) Str::uuid();
         $pending = $request->session()->get('checkout_quotes', []);
         $pending[$key] = [
-            'fingerprint' => CashOnDelivery::fingerprint($quote),
+            'fingerprint' => PlaceOrder::fingerprint($quote, $store),
             'expires' => now()->addMinutes(20)->timestamp,
             'user_id' => $user?->id,
         ];
@@ -39,7 +42,7 @@ class CheckoutController extends Controller
         return response()->view('orders.checkout', ['store' => $store, 'quote' => $quote, 'key' => $key])->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(Request $request, ManageCart $carts, CashOnDelivery $payment): RedirectResponse
+    public function store(Request $request, ManageCart $carts, PlaceOrder $payment): RedirectResponse
     {
         $validated = $request->validate([
             'checkout_key' => ['required', 'uuid'],
@@ -50,6 +53,7 @@ class CheckoutController extends Controller
             'district' => ['required', 'string', 'max:100'],
             'address' => ['required', 'string', 'max:800'],
             'billing_address' => ['nullable', 'string', 'max:800'],
+            'payment_method' => ['sometimes', 'required', Rule::enum(PaymentMethod::class)],
             'accepted_terms' => ['accepted'],
         ]);
         $key = $validated['checkout_key'];
@@ -61,7 +65,9 @@ class CheckoutController extends Controller
 
         try {
             $order = $carts->withCart($user, $request->session(), false, fn (?Cart $cart) => $payment->place(
-                $cart, $user, $key, $pending['fingerprint'], Arr::except($validated, ['checkout_key', 'accepted_terms']),
+                $cart, $user, $key, $pending['fingerprint'],
+                PaymentMethod::from($validated['payment_method'] ?? PaymentMethod::CashOnDelivery->value),
+                Arr::except($validated, ['checkout_key', 'accepted_terms', 'payment_method']),
             ));
         } catch (ValidationException $error) {
             return to_route('checkout.create')->withErrors($error->errors())->withInput(Arr::except($validated, ['checkout_key', 'accepted_terms']));
@@ -69,7 +75,7 @@ class CheckoutController extends Controller
 
         if ($user === null) {
             $receipts = $request->session()->get('order_receipts', []);
-            $receipts[$order->id] = $receipts[$order->id] ?? now()->addDay()->timestamp;
+            $receipts[$order->id] = $receipts[$order->id] ?? now()->addDays($order->payment_method === PaymentMethod::BankTransfer->value ? 3 : 1)->timestamp;
             $request->session()->put('order_receipts', array_slice($receipts, -10, null, true));
         }
 
@@ -88,12 +94,31 @@ class CheckoutController extends Controller
 
     public function receipt(Request $request, Order $order): Response
     {
+        $this->authorizeReceipt($request, $order);
+
+        return response()->view('orders.receipt', ['order' => $order->load('items.returns')])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function requestReturn(Request $request, Order $order, ManageReturns $returns): RedirectResponse
+    {
+        $this->authorizeReceipt($request, $order);
+        $data = $request->validate([
+            'item_id' => ['required', 'integer'],
+            'quantity' => ['required', 'integer', 'between:1,99'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        $returns->request($order, (int) $data['item_id'], (int) $data['quantity'], $data['reason']);
+
+        return to_route('checkout.receipt', $order)->with('notice', 'İade talebi alındı.');
+    }
+
+    private function authorizeReceipt(Request $request, Order $order): void
+    {
         $user = $this->customer($request);
         abort_unless($order->user_id !== null
             ? $order->user_id === $user?->id
             : $request->session()->get('order_receipts.'.$order->id, 0) >= now()->timestamp, 404);
 
-        return response()->view('orders.receipt', ['order' => $order->load('items')])->header('Cache-Control', 'private, no-store');
     }
 
     private function customer(Request $request): ?User

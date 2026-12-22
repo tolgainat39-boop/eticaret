@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Catalog\Brand;
 use App\Domain\Catalog\Category;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\ProductImage;
@@ -92,6 +93,27 @@ class ProductMediaTest extends TestCase
             ->assertOk()->assertSee('850,00 ₺')->assertSee(route('cart.add', $variant));
         $this->post(route('cart.add', $first->variants()->sole()), ['quantity' => 2])->assertRedirect();
         $this->get(route('home'))->assertOk()->assertSee('aria-label="2 adet"', false);
+    }
+
+    public function test_catalog_brand_can_be_managed_and_filtered_without_showing_unpublished_products(): void
+    {
+        $this->staff('catalog');
+        $this->get(route('admin.catalog.brands'))->assertOk();
+        $this->post(route('admin.catalog.brands.store'), ['name' => 'Atölye Marka'])->assertRedirect();
+        $brand = Brand::query()->sole();
+        $this->put(route('admin.catalog.brands.update', $brand), ['name' => 'Seramik Atölyesi'])->assertRedirect();
+        $available = $this->product('Seramik Kupa', 'seramik-kupa', 15000, 2);
+        $available->update(['brand_id' => $brand->id]);
+        $this->product('Markasız ürün', 'markasiz', 12000, 2);
+        $this->product('Taslak ürün', 'taslak-urun', 12000, 2, 'draft')->update(['brand_id' => $brand->id]);
+        $this->get(route('admin.catalog.edit', $available))->assertOk()->assertSee('Seramik Atölyesi');
+        $this->get(route('catalog.index', ['brand' => $brand->slug]))->assertOk()
+            ->assertSee('Seramik Kupa')->assertDontSee('Markasız ürün')->assertDontSee('Taslak ürün');
+        $this->get(route('catalog.index', ['q' => 'Seramik Atölyesi']))->assertOk()->assertSee('Seramik Kupa');
+        $this->get(route('catalog.show', $available->slug))->assertOk()->assertSee('Seramik Atölyesi');
+
+        $this->staff('read_only');
+        $this->post(route('admin.catalog.brands.store'), ['name' => 'Yetkisiz'])->assertForbidden();
     }
 
     private function staff(string $role): void

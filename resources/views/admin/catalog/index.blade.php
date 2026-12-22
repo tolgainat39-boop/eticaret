@@ -4,6 +4,7 @@
         <h1 class="text-3xl font-semibold">Katalog</h1>
         @can('manage-catalog')
             <div class="flex flex-wrap gap-3">
+                <a class="rounded-lg border border-stone-300 bg-white px-4 py-2" href="{{ route('admin.catalog.brands') }}">Markalar</a>
                 <a class="rounded-lg border border-stone-300 bg-white px-4 py-2" href="{{ route('admin.catalog.categories') }}">Kategoriler</a>
                 <a class="rounded-lg bg-teal-900 px-4 py-2 font-semibold text-white" href="{{ route('admin.catalog.new') }}">Ürün ekle</a>
             </div>

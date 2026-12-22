@@ -46,6 +46,15 @@
                     </select>
                 </div>
             </div>
+            <div class="grid gap-1.5">
+                <label for="brand_id" class="font-medium">Marka</label>
+                <select id="brand_id" name="brand_id" class="rounded-lg border border-stone-400 bg-white px-3 py-2">
+                    <option value="">Marka seçilmedi</option>
+                    @foreach ($brands as $brand)
+                        <option value="{{ $brand->id }}" @selected((string) old('brand_id', $product->brand_id) === (string) $brand->id)>{{ $brand->name }}</option>
+                    @endforeach
+                </select>
+            </div>
             <label class="grid gap-1.5 font-medium">Açıklama
                 <textarea name="description" rows="5" maxlength="15000" class="rounded-lg border border-stone-400 bg-white px-3 py-2">{{ old('description', $product->description) }}</textarea>
             </label>

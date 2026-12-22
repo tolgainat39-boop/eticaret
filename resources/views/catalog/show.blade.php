@@ -85,6 +85,9 @@
                     <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-stone-700 [overflow-wrap:anywhere]">{{ $product->description }}</p>
                 </div>
             @endif
+            @if ($product->brand)
+                <a class="store-ink mt-4 inline-block text-sm font-semibold underline" href="{{ route('catalog.index', ['brand' => $product->brand->slug]) }}">{{ $product->brand->name }}</a>
+            @endif
         </section>
     </article>
     @if ($related->isNotEmpty())

@@ -30,6 +30,7 @@ class SaveProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:160'],
             'slug' => ['required', 'string', 'max:160', $slug],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'description' => ['nullable', 'string', 'max:15000'],
             'status' => ['required', Rule::in(array_keys(Product::STATUSES))],
             'variants' => ['required', 'array', 'list', 'min:1', 'max:100'],

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['category_id', 'name', 'slug', 'description', 'status'])]
+#[Fillable(['category_id', 'brand_id', 'name', 'slug', 'description', 'status'])]
 class Product extends Model
 {
     public const STATUSES = ['draft' => 'Taslak', 'published' => 'Yayında', 'archived' => 'Arşivlendi'];
@@ -19,6 +19,12 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsTo<Brand, $this> */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
     }
 
     /** @return HasMany<Variant, $this> */

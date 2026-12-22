@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Catalog\Brand;
 use App\Domain\Catalog\Category;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\SaveProduct;
@@ -46,11 +47,32 @@ class CatalogAdminController extends Controller
         return to_route('admin.catalog.categories')->with('notice', 'Kategori kaydedildi.');
     }
 
+    public function brands(): View
+    {
+        return view('admin.catalog.brands', ['brands' => Brand::query()->orderBy('name')->paginate(20)]);
+    }
+
+    public function saveBrand(Request $request, ?Brand $brand = null): RedirectResponse
+    {
+        $brand ??= new Brand;
+        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $slug = $brand->exists ? $brand->slug : Str::slug($data['name']);
+        validator(['slug' => $slug], ['slug' => ['required', 'max:120', Rule::unique('brands')->ignore($brand->getKey())]])->validate();
+        try {
+            $brand->fill($data + ['slug' => $slug])->saveOrFail();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => 'Bu marka adresi zaten kullanılıyor.']);
+        }
+
+        return to_route('admin.catalog.brands')->with('notice', 'Marka kaydedildi.');
+    }
+
     public function edit(?Product $product = null): View
     {
         return view('admin.catalog.edit', [
             'product' => $product?->load('variants') ?? new Product,
             'categories' => Category::query()->orderBy('name')->get(),
+            'brands' => Brand::query()->orderBy('name')->get(),
             'movements' => $product === null ? null : StockMovement::query()->with('variant')
                 ->whereRelation('variant', 'product_id', $product->id)->latest('id')->paginate(15),
         ]);

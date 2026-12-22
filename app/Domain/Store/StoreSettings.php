@@ -2,14 +2,18 @@
 
 namespace App\Domain\Store;
 
+use App\Domain\Orders\PaymentMethod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
+/** @property array{bank: string, beneficiary: string, iban: string}|null $bank_account */
 #[Fillable([
     'name', 'contact_email', 'registration_enabled', 'site_title', 'tagline', 'announcement',
     'intro', 'company_name', 'contact_phone', 'company_address', 'tax_office', 'tax_number', 'color_palette',
     'shipping_policy', 'returns_policy', 'privacy_policy', 'sales_policy',
 ])]
+#[Hidden(['bank_account'])]
 class StoreSettings extends Model
 {
     public const POLICIES = [
@@ -27,7 +31,24 @@ class StoreSettings extends Model
 
     public function checkoutEnabled(): bool
     {
-        return $this->cash_on_delivery_enabled && $this->hasCheckoutPolicies();
+        return $this->paymentMethods() !== [];
+    }
+
+    /** @return array<string, string> */
+    public function paymentMethods(): array
+    {
+        if (! $this->hasCheckoutPolicies()) {
+            return [];
+        }
+        $methods = [];
+        if ($this->cash_on_delivery_enabled) {
+            $methods[PaymentMethod::CashOnDelivery->value] = PaymentMethod::CashOnDelivery->label();
+        }
+        if ($this->bank_transfer_enabled && $this->bank_account !== null) {
+            $methods[PaymentMethod::BankTransfer->value] = PaymentMethod::BankTransfer->label();
+        }
+
+        return $methods;
     }
 
     public function shippingForSubtotal(int $subtotal): int
@@ -66,7 +87,7 @@ class StoreSettings extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['registration_enabled' => 'boolean', 'cash_on_delivery_enabled' => 'boolean'];
+        return ['registration_enabled' => 'boolean', 'cash_on_delivery_enabled' => 'boolean', 'bank_transfer_enabled' => 'boolean', 'bank_account' => 'encrypted:array'];
     }
 
     public static function current(): self

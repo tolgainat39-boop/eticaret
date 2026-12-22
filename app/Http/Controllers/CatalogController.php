@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Catalog\Brand;
 use App\Domain\Catalog\Category;
 use App\Domain\Catalog\Money;
 use App\Domain\Catalog\Product;
@@ -18,19 +19,23 @@ class CatalogController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:120'],
+            'brand' => ['nullable', 'string', 'max:120'],
             'sort' => ['nullable', 'in:newest,price-asc,price-desc'],
             'in_stock' => ['nullable', 'boolean'],
         ]);
         $search = $filters['q'] ?? null;
         $category = $filters['category'] ?? null;
+        $brand = $filters['brand'] ?? null;
         $sort = $filters['sort'] ?? 'newest';
         $inStock = (bool) ($filters['in_stock'] ?? false);
-        $query = Product::query()->published()->with('category', 'variants', 'coverImage')
+        $query = Product::query()->published()->with('category', 'brand', 'variants', 'coverImage')
             ->when($inStock, fn (Builder $query) => $query->whereHas('variants', fn (Builder $variants) => $variants->where('stock', '>', 0)))
             ->when($category !== null, fn (Builder $query) => $query->whereRelation('category', 'slug', $category))
+            ->when($brand !== null, fn (Builder $query) => $query->whereRelation('brand', 'slug', $brand))
             ->when($search !== null, function (Builder $query) use ($search) {
                 $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search ?? '').'%';
                 $query->where(fn (Builder $query) => $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                    ->orWhereHas('brand', fn (Builder $brand) => $brand->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern]))
                     ->orWhereHas('variants', fn (Builder $variants) => $variants->whereRaw("LOWER(sku) LIKE LOWER(?) ESCAPE '!'", [$pattern])));
             });
 
@@ -43,13 +48,15 @@ class CatalogController extends Controller
 
         return view('catalog.index', [
             'products' => $products, 'search' => $search, 'category' => $category, 'sort' => $sort, 'inStock' => $inStock,
+            'brand' => $brand,
+            'brands' => Brand::query()->whereIn('id', Product::query()->published()->select('brand_id'))->orderBy('name')->get(),
             'categories' => Category::query()->orderBy('name')->get(),
         ]);
     }
 
     public function show(Request $request, string $slug): View
     {
-        $product = Product::query()->published()->with(['category', 'variants', 'images' => fn ($query) => $query->orderBy('position')->orderBy('id')])->where('slug', $slug)->firstOrFail();
+        $product = Product::query()->published()->with(['category', 'brand', 'variants', 'images' => fn ($query) => $query->orderBy('position')->orderBy('id')])->where('slug', $slug)->firstOrFail();
 
         $variantId = $request->integer('varyasyon');
         $selected = $product->variants->firstWhere('id', $variantId)
@@ -59,7 +66,7 @@ class CatalogController extends Controller
             ?? $product->images->firstWhere('variant_id', $selected?->id)
             ?? $product->images->first();
         $related = Product::query()->published()->where('category_id', $product->category_id)
-            ->whereKeyNot($product->id)->with('category', 'variants', 'coverImage')->latest('id')->limit(3)->get();
+            ->whereKeyNot($product->id)->with('category', 'brand', 'variants', 'coverImage')->latest('id')->limit(3)->get();
 
         $canonical = StoreUrl::route('catalog.show', ['slug' => $product->slug]);
         $description = $product->description ? Str::limit(Str::squish(strip_tags($product->description)), 160) : null;
@@ -76,6 +83,7 @@ class CatalogController extends Controller
             '@context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $product->name,
+            'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
             'description' => $description,
             'offers' => $offers,
             'image' => $product->images->map(fn ($item) => StoreUrl::route('catalog.image', [
