@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plesk kurulumunu doğrula"
+  short_description: "Plesk kurulumunu doğrula ve doğrula"
+  default_prompt: "$plesk-deployment ile bu projedeki ilgili görevi yürüt."

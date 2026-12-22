@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mağaza arayüzü geliştir"
+  short_description: "Mağaza arayüzü geliştir ve doğrula"
+  default_prompt: "$frontend-development ile bu projedeki ilgili görevi yürüt."

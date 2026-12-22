@@ -1,0 +1,4 @@
+interface:
+  display_name: "Şema ve migration yönetimi"
+  short_description: "Şema ve migration yönetimi"
+  default_prompt: "$database-management ile bu projedeki ilgili görevi yürüt."

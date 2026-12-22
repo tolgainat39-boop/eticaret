@@ -1,0 +1,4 @@
+interface:
+  display_name: "İzinli e-posta akışı geliştir"
+  short_description: "İzinli e-posta akışı geliştir"
+  default_prompt: "$email-automation ile bu projedeki ilgili görevi yürüt."
