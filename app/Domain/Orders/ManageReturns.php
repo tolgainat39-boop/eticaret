@@ -64,9 +64,9 @@ class ManageReturns
                 $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
                 $return = $this->forOrder($locked, $return, 'received');
                 $refunded = (int) $locked->returns()->where('order_returns.status', 'refunded')->sum('order_returns.refund_minor');
-                $itemAmount = $return->quantity * $return->item->unit_price_minor;
+                $itemAmount = $return->item->refundMerchandise($return->quantity);
                 $shippingRefunded = (int) $locked->returns()->where('order_returns.status', 'refunded')
-                    ->toBase()->selectRaw('COALESCE(SUM(order_returns.refund_minor - order_returns.quantity * order_items.unit_price_minor), 0) as shipping_refunded')
+                    ->toBase()->selectRaw('COALESCE(SUM(order_returns.refund_minor - COALESCE(order_returns.merchandise_minor, order_returns.quantity * order_items.unit_price_minor)), 0) as shipping_refunded')
                     ->value('shipping_refunded');
                 $max = min($locked->total_minor - $refunded, $itemAmount + max(0, $locked->shipping_minor - $shippingRefunded));
                 if (! $locked->canRequestReturn() || $amount < $itemAmount || $amount > $max) {
@@ -74,7 +74,7 @@ class ManageReturns
                 }
 
                 $return->forceFill([
-                    'status' => 'refunded', 'refund_minor' => $amount,
+                    'status' => 'refunded', 'refund_minor' => $amount, 'merchandise_minor' => $itemAmount,
                     'refund_reference' => $reference, 'refunded_at' => now(),
                 ])->saveOrFail();
                 $locked->forceFill(['payment_status' => $refunded + $amount === $locked->total_minor ? 'refunded' : 'part_refunded'])->saveOrFail();

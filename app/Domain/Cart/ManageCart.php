@@ -47,6 +47,9 @@ class ManageCart
                     $item->quantity = (int) $item->quantity + $guestItem->quantity;
                     $item->saveOrFail();
                 }
+                if ($cart->coupon_id === null && $guest->coupon_id !== null) {
+                    $cart->update(['coupon_id' => $guest->coupon_id]);
+                }
                 $guest->delete();
             }
 

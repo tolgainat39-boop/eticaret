@@ -6,6 +6,7 @@ use App\Domain\Catalog\Category;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\Variant;
 use App\Domain\Orders\Order;
+use App\Domain\Promotions\Coupon;
 use App\Domain\Store\StoreSettings;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\User;
@@ -270,6 +271,71 @@ class CheckoutTest extends TestCase
         $this->assertStringContainsString('200.00', $csv);
         $this->assertStringNotContainsString('teslimat@example.org', $csv);
         $this->assertDatabaseHas('audit_logs', ['event' => 'order.exported']);
+    }
+
+    public function test_coupon_reserves_use_until_cancellation_and_remains_in_order_snapshot(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $this->staff('marketing');
+        $this->get(route('admin.coupons'))->assertOk();
+        $this->post(route('admin.coupons.store'), [
+            'code' => 'TEST10', 'kind' => 'percent', 'percent' => 10, 'enabled' => 1,
+            'limit_total' => 1, 'minimum' => '100,00',
+        ])->assertRedirect();
+        $coupon = Coupon::query()->sole();
+        $this->get(route('admin.coupons.edit', $coupon))->assertOk()->assertSee('TEST10');
+        $this->staff('read_only');
+        $this->post(route('admin.coupons.store'), ['code' => 'YETKISIZ'])->assertForbidden();
+
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'test10'])->assertRedirect(route('cart.show'));
+        $this->get(route('cart.show'))->assertOk()->assertSee('185,00 ₺');
+        $quote = $this->quoteKey();
+        $this->post(route('checkout.store'), $this->delivery($quote))->assertRedirect();
+        $order = Order::query()->sole();
+        $this->assertSame('TEST10', $order->coupon_code);
+        $this->assertSame(1500, $order->discount_minor);
+        $this->assertSame(18500, $order->total_minor);
+        $this->assertSame(13500, $order->items()->sole()->refundMerchandise(1));
+        $this->post(route('checkout.store'), $this->delivery($quote))->assertRedirect(route('checkout.receipt', $order));
+        $this->assertDatabaseCount('orders', 1);
+
+        $this->actingAs(User::factory()->create())->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'TEST10'])->assertSessionHasErrors('coupon');
+        $this->staff('orders');
+        $this->put(route('admin.orders.transition', $order), ['action' => 'cancel'])->assertRedirect();
+        $this->actingAs($buyer)->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'TEST10'])->assertSessionHasNoErrors();
+
+        $coupon->update(['enabled' => false]);
+        $this->get(route('checkout.create'))->assertRedirect(route('cart.show'))->assertSessionHasErrors('coupon');
+        $this->delete(route('cart.coupon.remove'))->assertRedirect(route('cart.show'));
+        $this->assertSame(18500, $order->refresh()->total_minor);
+    }
+
+    public function test_coupon_scope_expiry_minimum_and_shipping_are_revalidated(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $buyer = User::factory()->create();
+        $coupon = Coupon::query()->create([
+            'code' => 'KARGO', 'kind' => 'shipping', 'value' => 0, 'minimum_minor' => 20000,
+            'customer_id' => $buyer->id, 'enabled' => true, 'ends_at' => now()->addHour(),
+        ]);
+        $this->post(route('cart.add', $variant), ['quantity' => 2])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'KARGO'])->assertSessionHasErrors('coupon');
+        $this->actingAs($buyer)->put(route('cart.update', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'KARGO'])->assertSessionHasErrors('coupon');
+        $this->put(route('cart.update', $variant), ['quantity' => 2])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'KARGO'])->assertSessionHasNoErrors();
+        $this->get(route('cart.show'))->assertOk()->assertSee('Ücretsiz');
+        $key = $this->quoteKey();
+        $coupon->update(['ends_at' => now()->subMinute()]);
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasErrors('coupon');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(3, $variant->refresh()->stock);
     }
 
     private function configureStore(): void

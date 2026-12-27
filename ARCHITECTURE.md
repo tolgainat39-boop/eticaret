@@ -51,3 +51,9 @@ Kapıda ödeme seçeneği varsayılan olarak kapalıdır. Mağaza sahibi firma b
 Ürün görselleri özel diskte rastgele anahtarlarla tutulur. Ürün kaydı kilitlenerek kapak ve galeri değişiklikleri uygulanır. Varyasyon eşlemesi aynı ürün içindedir. Kamu rotası yalnız yayındaki ürünün güncel görsellerini sunar. Yönetim önizlemesi katalog izni ve yönetim oturumu gerektirir. Ürün liste ve sepet görünümlerinde kapak ilişkisi önceden yüklenir.
 
 Sepet özeti ve checkout aynı mağaza kargo tarifesini kullanır. Kesin sipariş tutarı ve stok uygunluğu checkout sırasında tekrar doğrulanır.
+
+## Kupon hesaplama ve kullanım sınırı
+
+Kupon, sipariş oluşturulurken tekrar doğrulanır. Kullanım sınırı, kupon satırı kilitliyken mevcut siparişler üzerinden kontrol edilir. İptal edilen sipariş hesaptan düşer. Sipariş, stok değişimi ve sepet güncellemesi tek işlemde yazılır.
+
+Ürün indirimi en küçük para biriminde ve kargo ücretinden ayrı hesaplanır. Ücretsiz kargo eşiği indirim öncesi ürün toplamına göre değerlendirilir. Sipariş satırı toplam indirimin orantılı payını saklar. İade hesabı sipariş anındaki satır indirimini ve daha önce iade edilen adedi kullanır.

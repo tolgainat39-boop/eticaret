@@ -60,14 +60,31 @@
             </ul>
             <aside class="store-card rounded-[1.5rem] border bg-white p-5 sm:p-6 lg:sticky lg:top-5" aria-labelledby="cart-summary">
                 <h2 id="cart-summary" class="text-xl font-extrabold tracking-tight">Sipariş özeti</h2>
+                @if ($hasCoupon)
+                    <form method="post" action="{{ route('cart.coupon.remove') }}" class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        @csrf
+                        @method('DELETE')
+                        <span class="text-sm font-semibold">{{ $invalidCoupon ? 'Kupon artık bu sepete uygulanamıyor.' : 'Kupon: '.$couponCode }}</span>
+                        <button class="store-header-link" type="submit">Kuponu kaldır</button>
+                    </form>
+                @else
+                    <form method="post" action="{{ route('cart.coupon.apply') }}" class="mt-4 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <x-field name="code" label="Kupon kodu" maxlength="32" required />
+                        <button class="store-header-link" type="submit">Uygula</button>
+                    </form>
+                @endif
                 <dl class="my-5 grid gap-3 border-y border-stone-200 py-4 text-sm">
                     <div class="flex justify-between gap-3"><dt>Ürün ara toplamı</dt><dd class="font-semibold">{{ \App\Domain\Catalog\Money::formatTry($total) }}</dd></div>
+                    @if ($discount > 0)
+                        <div class="flex justify-between gap-3"><dt>Kupon indirimi</dt><dd class="font-semibold">−{{ \App\Domain\Catalog\Money::formatTry($discount) }}</dd></div>
+                    @endif
                     @if ($shipping !== null)
                         <div class="flex justify-between gap-3"><dt>Kargo</dt><dd class="font-semibold">{{ $shipping === 0 ? 'Ücretsiz' : \App\Domain\Catalog\Money::formatTry($shipping) }}</dd></div>
                     @endif
                 </dl>
                 @if ($shipping !== null)
-                    <p class="mb-5 flex items-baseline justify-between gap-3"><span class="font-semibold">Toplam</span><strong class="text-2xl tracking-tight">{{ \App\Domain\Catalog\Money::formatTry($total + $shipping) }}</strong></p>
+                    <p class="mb-5 flex items-baseline justify-between gap-3"><span class="font-semibold">Toplam</span><strong class="text-2xl tracking-tight">{{ \App\Domain\Catalog\Money::formatTry($total - $discount + $shipping) }}</strong></p>
                     @if ($shipping > 0 && $store->free_shipping_minor !== null && $store->free_shipping_minor > $total)
                         <p class="store-pill mb-4 rounded-xl px-3 py-2 text-sm font-semibold">Ücretsiz kargoya {{ \App\Domain\Catalog\Money::formatTry($store->free_shipping_minor - $total) }} kaldı.</p>
                     @endif
@@ -76,7 +93,7 @@
                     <a class="store-action w-full" href="{{ route('checkout.create') }}">Siparişi tamamla <span aria-hidden="true">→</span></a>
                 @else
                     <p class="text-sm text-stone-600">
-                        {{ in_array(false, array_column($lines, 'available'), true) ? 'Devam etmek için sepetinizdeki stok uyarılarını giderin.' : 'Mağaza şu anda çevrimiçi sipariş almıyor.' }}
+                        {{ $invalidCoupon ? 'Devam etmek için geçersiz kuponu kaldırın.' : (in_array(false, array_column($lines, 'available'), true) ? 'Devam etmek için sepetinizdeki stok uyarılarını giderin.' : 'Mağaza şu anda çevrimiçi sipariş almıyor.') }}
                     </p>
                 @endif
             </aside>

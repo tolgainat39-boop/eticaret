@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 
 /** @property Carbon|null $payment_expires_at */
-#[Fillable(['user_id', 'checkout_key', 'delivery', 'policies', 'subtotal_minor', 'shipping_minor', 'total_minor', 'payment_method', 'payment_details', 'payment_expires_at'])]
+#[Fillable(['user_id', 'checkout_key', 'delivery', 'policies', 'coupon_id', 'coupon_code', 'discount_minor', 'subtotal_minor', 'shipping_minor', 'total_minor', 'payment_method', 'payment_details', 'payment_expires_at'])]
 #[Hidden(['checkout_key', 'delivery', 'policies', 'payment_details'])]
 class Order extends Model
 {

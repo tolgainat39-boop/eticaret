@@ -89,7 +89,7 @@
                                     @csrf
                                     <p class="text-sm">İade tutarını müşteriye ödedikten sonra banka veya kasa işlem numarasıyla kaydedin.</p>
                                     <div class="grid gap-3 sm:grid-cols-2">
-                                        <x-field name="refund_amount" label="Ödenen iade tutarı (₺)" :value="\App\Domain\Catalog\Money::decimal($return->quantity * $item->unit_price_minor)" inputmode="decimal" required />
+                                        <x-field name="refund_amount" label="Ödenen iade tutarı (₺)" :value="\App\Domain\Catalog\Money::decimal($item->refundMerchandise($return->quantity))" inputmode="decimal" required />
                                         <x-field name="refund_reference" label="İade işlem numarası" maxlength="100" required />
                                     </div>
                                     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="refund_confirmed" value="1" required> Bu iade ödemesini yaptım.</label>

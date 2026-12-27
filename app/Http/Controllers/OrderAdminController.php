@@ -36,7 +36,7 @@ class OrderAdminController extends Controller
         $filters = $search->filters($request);
         $query = $search->query($filters)->select([
             'id', 'status', 'shipping_status', 'payment_status', 'payment_method',
-            'created_at', 'subtotal_minor', 'shipping_minor', 'total_minor', 'currency',
+            'created_at', 'subtotal_minor', 'discount_minor', 'shipping_minor', 'total_minor', 'currency',
         ]);
 
         $this->audit($request, 'order.exported', []);
@@ -48,12 +48,12 @@ class OrderAdminController extends Controller
             }
 
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['Sipariş', 'Tarih (TSİ)', 'Sipariş durumu', 'Ödeme yöntemi', 'Ödeme durumu', 'Kargo durumu', 'Ürünler', 'Kargo', 'Toplam', 'Para birimi'], ';', '"', '');
+            fputcsv($stream, ['Sipariş', 'Tarih (TSİ)', 'Sipariş durumu', 'Ödeme yöntemi', 'Ödeme durumu', 'Kargo durumu', 'Ürünler', 'İndirim', 'Kargo', 'Toplam', 'Para birimi'], ';', '"', '');
             foreach ($query->lazyByIdDesc(200) as $order) {
                 fputcsv($stream, [
                     $order->id, $order->created_at?->setTimezone('Europe/Istanbul')->format('Y-m-d H:i:s'),
                     Order::STATUSES[$order->status], $order->paymentLabel(), Order::PAYMENTS[$order->payment_status],
-                    Order::SHIPPING[$order->shipping_status], Money::decimal($order->subtotal_minor),
+                    Order::SHIPPING[$order->shipping_status], Money::decimal($order->subtotal_minor), Money::decimal($order->discount_minor),
                     Money::decimal($order->shipping_minor), Money::decimal($order->total_minor), $order->currency,
                 ], ';', '"', '');
             }

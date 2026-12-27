@@ -9,6 +9,9 @@
     @foreach ($order->items as $item)
         <li class="flex justify-between gap-3 p-4"><span>{{ $item->quantity }} × {{ $item->name }} · {{ $item->option_name }}</span>{{ \App\Domain\Catalog\Money::formatTry($item->quantity * $item->unit_price_minor) }}</li>
     @endforeach
+    @if ($order->coupon_code)
+        <li class="flex justify-between gap-3 p-4">Kupon {{ $order->coupon_code }} −{{ \App\Domain\Catalog\Money::formatTry($order->discount_minor) }}</li>
+    @endif
     <li class="flex justify-between gap-3 p-4">Kargo {{ \App\Domain\Catalog\Money::formatTry($order->shipping_minor) }}</li>
     <li class="flex justify-between gap-3 p-4 font-bold">Toplam {{ \App\Domain\Catalog\Money::formatTry($order->total_minor) }}</li>
 </ul>

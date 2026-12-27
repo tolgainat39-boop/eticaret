@@ -4,6 +4,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogAdminController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CouponAdminController;
 use App\Http\Controllers\OrderAdminController;
 use App\Http\Controllers\OrderReturnAdminController;
 use App\Http\Controllers\ProductImageController;
@@ -33,6 +34,8 @@ Route::get('/urunler/{slug}', [CatalogController::class, 'show'])->name('catalog
 
 Route::middleware('auth.session')->prefix('sepet')->group(function () {
     Route::get('/', [CartController::class, 'show'])->block()->name('cart.show');
+    Route::post('/kupon', [CartController::class, 'applyCoupon'])->middleware('throttle:10,1')->block()->name('cart.coupon.apply');
+    Route::delete('/kupon', [CartController::class, 'removeCoupon'])->block()->name('cart.coupon.remove');
     Route::post('/{variant}', [CartController::class, 'add'])->block()->name('cart.add');
     Route::put('/{variant}', [CartController::class, 'update'])->block()->name('cart.update');
     Route::delete('/{variant}', [CartController::class, 'remove'])->block()->name('cart.remove');
@@ -76,6 +79,12 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
         Route::get('/{product}', [CatalogAdminController::class, 'edit'])->name('admin.catalog.edit');
         Route::post('/', [CatalogAdminController::class, 'save'])->name('admin.catalog.store');
         Route::put('/{product}', [CatalogAdminController::class, 'save'])->name('admin.catalog.update');
+    });
+    Route::middleware('can:manage-coupons')->prefix('coupons')->group(function () {
+        Route::get('/', [CouponAdminController::class, 'index'])->name('admin.coupons');
+        Route::get('/{coupon}', [CouponAdminController::class, 'edit'])->name('admin.coupons.edit');
+        Route::post('/', [CouponAdminController::class, 'save'])->name('admin.coupons.store');
+        Route::put('/{coupon}', [CouponAdminController::class, 'save'])->name('admin.coupons.update');
     });
     Route::get('/orders', [OrderAdminController::class, 'index'])->middleware('can:view-orders')->name('admin.orders');
     Route::get('/orders/export', [OrderAdminController::class, 'export'])

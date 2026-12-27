@@ -83,3 +83,10 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - **B / 01, 02, 05.2:** Katalog ekibi üst kategori seçebilir ve kategoriyi başka bir dala taşıyabilir. Kendisine veya alt dalına taşıma engellenir. Üst kategori filtresi alt dalı kapsar ve ürün detayında kategori yolu görünür.
 - **B / 01:** Alt ve üst fiyat sınırı, stok ve fiyat sıralamasıyla birlikte çalışır. Katalog kartı eşleşen varyasyonun fiyatını gösterir. Kart bağlantısı fiyat veya stok filtresine uyan varyasyonu açar.
 - **Doğrulama:** SQLite ve MySQL 8.4 üzerinde 29 test ve 473 doğrulama. Chromium 390 ve 1280 pikselde üst kategori, fiyat ve stok filtreleri, kategori yolu ve yatay taşma kontrolleri geçti.
+
+### Kupon kuralları ve sipariş indirimi
+
+- **C / 03, 05.3, 14:** Yönetimden sabit tutar, yüzde ve ücretsiz kargo kuponu oluşturulabilir ve durdurulabilir. Elle veya rastgele kod, başlangıç/bitiş, sepet alt sınırı, indirim üst sınırı, toplam ve hesap başına kullanım sınırı ve müşteri ataması hazır.
+- Sepette bir kupon uygulanır. Son tutar sipariş sırasında tekrar hesaplanır. Kupon kullanımı açık siparişte rezerve edilir, iptalde veya vadesi geçen havalede yeniden kullanılabilir. Tam ve kısmi iadede kullanım hakkı korunur ve ürün iadesi indirim sonrası bedeli kullanır.
+- **Açık:** Birleşik kuponlar, SKU/kategori dahil-hariç kuralları, ilk alışveriş ve grup kuralları, toplu üretim, hediye kartı, kampanya ve otomasyon entegrasyonu.
+- **Doğrulama:** SQLite ve MySQL 8.4'te ayrı ayrı 31 test ve 522 doğrulama. MySQL'de iki eşzamanlı sipariş aynı son kupon hakkı için çalıştırıldı. Tek sipariş ve tek stok düşümü doğrulandı. Mobil Chromium'da sepet, ödeme özeti ve sipariş fişi aynı indirimli tutarı gösterdi.

@@ -1,0 +1,31 @@
+<form method="post" action="{{ $coupon->exists ? route('admin.coupons.update', $coupon) : route('admin.coupons.store') }}" class="store-card grid gap-4 rounded-2xl border bg-white p-5 sm:grid-cols-2">
+    @csrf
+    @if ($coupon->exists)
+        @method('PUT')
+    @endif
+    <x-field name="code" label="Kupon kodu" :value="$coupon->code" maxlength="32" />
+    <div class="grid gap-1">
+        <label for="kind" class="font-semibold">İndirim türü</label>
+        <select id="kind" name="kind" class="rounded-lg border border-stone-300 px-3 py-2">
+            @foreach ($coupon::KINDS as $value => $label)
+                <option value="{{ $value }}" @selected(old('kind', $coupon->kind) === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
+    <p class="text-sm text-stone-600 sm:col-span-2">Kod boş bırakılırsa güvenli bir kod üretilir. Seçtiğiniz tür için ilgili tutar veya yüzde alanını kullanın.</p>
+    <x-field name="fixed_value" label="Sabit indirim (₺)" inputmode="decimal" :value="$coupon->kind === 'fixed' ? \App\Domain\Catalog\Money::decimal($coupon->value) : null" />
+    <x-field name="percent" label="Yüzde (1–100)" type="number" min="1" max="100" :value="$coupon->kind === 'percent' ? $coupon->value : null" />
+    <x-field name="minimum" label="En düşük sepet tutarı (₺)" inputmode="decimal" :value="$coupon->minimum_minor === null ? null : \App\Domain\Catalog\Money::decimal($coupon->minimum_minor)" />
+    <x-field name="maximum_discount" label="Ürün indirimi üst sınırı (₺)" inputmode="decimal" :value="$coupon->maximum_discount_minor === null ? null : \App\Domain\Catalog\Money::decimal($coupon->maximum_discount_minor)" />
+    <x-field name="limit_total" label="Toplam kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_total" />
+    <x-field name="limit_per_customer" label="Hesap başına kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_per_customer" />
+    <x-field name="customer_email" label="Belirli müşterinin kayıtlı e-postası" type="email" :value="$customerEmail ?? null" />
+    <p class="self-end text-sm text-stone-600">Hesaba atanmış veya hesap kullanım sınırı olan kuponlar giriş gerektirir.</p>
+    <x-field name="starts_at" label="Başlangıç (TSİ)" type="datetime-local" :value="$coupon->starts_at?->setTimezone('Europe/Istanbul')->format('Y-m-d\TH:i')" />
+    <x-field name="ends_at" label="Bitiş (TSİ)" type="datetime-local" :value="$coupon->ends_at?->setTimezone('Europe/Istanbul')->format('Y-m-d\TH:i')" />
+    <label class="flex items-center gap-2 sm:col-span-2">
+        <input type="hidden" name="enabled" value="0">
+        <input type="checkbox" name="enabled" value="1" @checked(old('enabled', $coupon->enabled ?? true))> Kupon etkin
+    </label>
+    <x-submit>Kuponu kaydet</x-submit>
+</form>

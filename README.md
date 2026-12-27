@@ -66,3 +66,5 @@ Yönetim panelinde **Mağaza ayarları** sayfasından firma ve iletişim bilgile
 Teslim edilmiş ve ödenmiş sipariş için müşteri iade talebi açabilir. Sipariş ekibi ürünü teslim alır ve yeniden satışa uygun adedi stoklara ekler. Finans, müşteriye yapılan ödemenin tutarını ve banka veya kasa işlem numarasını kaydeder.
 
 **Katalog → Kategoriler** ekranından üst kategori seçerek alt dallar oluşturabilir ve taşıyabilirsiniz. Katalogda bir üst kategori seçildiğinde alt dalların ürünleri de sonuçlara girer. Fiyat aralığı ve stok birlikte seçildiğinde aynı varyasyonun iki koşulu da karşılaması gerekir.
+
+**Yönetim → Kuponlar** altında sabit tutar, yüzde veya ücretsiz kargo kuponu tanımlanabilir. Hesap başına limitli ya da kişiye atanmış kodlar giriş gerektirir. Ürün indirimi kargo bedeline uygulanmaz. Ücretsiz kargo eşiği indirim öncesi ürün toplamını kullanır.

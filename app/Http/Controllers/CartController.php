@@ -5,27 +5,72 @@ namespace App\Http\Controllers;
 use App\Domain\Cart\Cart;
 use App\Domain\Cart\ManageCart;
 use App\Domain\Catalog\Variant;
+use App\Domain\Promotions\ApplyCoupon;
+use App\Domain\Promotions\Coupon;
 use App\Domain\Store\StoreSettings;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 
 class CartController extends Controller
 {
-    public function show(Request $request, ManageCart $service): Response
+    public function show(Request $request, ManageCart $service, ApplyCoupon $coupons): Response
     {
         $store = StoreSettings::current();
-        $summary = $service->withCart($this->customer($request), $request->session(), false, $service->summary(...));
-        $canCheckout = $store->checkoutEnabled()
-            && $summary['lines'] !== []
-            && ! in_array(false, array_column($summary['lines'], 'available'), true);
+        $user = $this->customer($request);
+        $data = $service->withCart($user, $request->session(), false, function (?Cart $cart) use ($service, $store, $coupons, $user) {
+            $summary = $service->summary($cart);
+            $canCheckout = $store->checkoutEnabled()
+                && $summary['lines'] !== []
+                && ! in_array(false, array_column($summary['lines'], 'available'), true);
+            $baseShipping = $store->shippingForSubtotal($summary['total']);
+            $invalidCoupon = false;
+            try {
+                $price = $coupons->price($cart?->coupon_id, $user?->id, $summary['total'], $baseShipping);
+            } catch (ValidationException) {
+                $price = $coupons->price(null, $user?->id, $summary['total'], $baseShipping);
+                $invalidCoupon = true;
+            }
 
-        return response()->view('cart.show', $summary + [
-            'store' => $store,
-            'canCheckout' => $canCheckout,
-            'shipping' => $canCheckout ? $store->shippingForSubtotal($summary['total']) : null,
-        ])->header('Cache-Control', 'private, no-store');
+            return $summary + [
+                'canCheckout' => $canCheckout && ! $invalidCoupon,
+                'shipping' => $canCheckout ? $price['shipping'] : null,
+                'discount' => $price['discount'], 'couponCode' => $price['coupon_code'],
+                'invalidCoupon' => $invalidCoupon, 'hasCoupon' => $cart?->coupon_id !== null,
+            ];
+        });
+
+        return response()->view('cart.show', $data + ['store' => $store])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function applyCoupon(Request $request, ManageCart $service, ApplyCoupon $coupons): RedirectResponse
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{4,32}$/D']]);
+        $user = $this->customer($request);
+        try {
+            $service->withCart($user, $request->session(), false, function (?Cart $cart) use ($service, $coupons, $user, $data) {
+                $coupon = Coupon::query()->where('code', strtoupper($data['code']))->first();
+                if ($cart === null || $coupon === null) {
+                    throw ValidationException::withMessages(['coupon' => 'Kupon bu sepet için geçerli değil.']);
+                }
+                $coupons->price($coupon->id, $user?->id, $service->summary($cart)['total'], 0);
+                $cart->update(['coupon_id' => $coupon->id]);
+            });
+        } catch (ValidationException $error) {
+            return to_route('cart.show')->withErrors($error->errors());
+        }
+
+        return to_route('cart.show')->with('notice', 'Kupon uygulandı.');
+    }
+
+    public function removeCoupon(Request $request, ManageCart $service): RedirectResponse
+    {
+        $service->withCart($this->customer($request), $request->session(), false,
+            fn (?Cart $cart) => $cart?->update(['coupon_id' => null]));
+
+        return to_route('cart.show')->with('notice', 'Kupon kaldırıldı.');
     }
 
     public function add(Request $request, Variant $variant, ManageCart $service): RedirectResponse

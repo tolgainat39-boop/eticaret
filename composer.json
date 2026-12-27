@@ -5,9 +5,10 @@
     "description": "Modüler e-ticaret altyapısı",
     "require": {
         "php": "~8.4.0",
+        "brick/math": "^1.0",
+        "laravel/fortify": "^1.37",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0",
-        "laravel/fortify": "^1.37"
+        "laravel/tinker": "^3.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

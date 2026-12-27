@@ -5,6 +5,7 @@ namespace App\Domain\Orders;
 use App\Domain\Cart\Cart;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\Variant;
+use App\Domain\Promotions\ApplyCoupon;
 use App\Domain\Store\StoreSettings;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class PlaceOrder
 {
+    public function __construct(private ApplyCoupon $coupons) {}
+
     /**
-     * @return array{lines: list<array{variant_id: int, name: string, option_name: string, sku: string, quantity: int, unit_price_minor: int}>, policies: array<string, string>, methods: array<string, string>, subtotal: int, shipping: int, total: int}
+     * @return array{lines: list<array{variant_id: int, name: string, option_name: string, sku: string, quantity: int, unit_price_minor: int, discount_minor: int}>, coupon_id: int|null, coupon_code: string|null, discount: int, policies: array<string, string>, methods: array<string, string>, subtotal: int, shipping: int, total: int}
      */
     public function quote(?Cart $cart, StoreSettings $store, bool $lock = false): array
     {
@@ -44,7 +47,7 @@ class PlaceOrder
                 'option_name' => $variant->name,
                 'sku' => $variant->sku,
                 'quantity' => $item->quantity,
-                'unit_price_minor' => $variant->price_minor,
+                'unit_price_minor' => $variant->price_minor, 'discount_minor' => 0,
             ];
         }
 
@@ -52,14 +55,32 @@ class PlaceOrder
             throw ValidationException::withMessages(['checkout' => 'Sipariş için sepetinize ürün ekleyin.']);
         }
 
-        $shipping = $store->shippingForSubtotal($subtotal);
+        $price = $this->coupons->price($cart->coupon_id, $cart->user_id, $subtotal, $store->shippingForSubtotal($subtotal), $lock);
+        $shipping = $price['shipping'];
+        $total = $subtotal - $price['discount'] + $shipping;
+        if ($total === 0) {
+            unset($methods[PaymentMethod::BankTransfer->value]);
+        }
+        if ($methods === []) {
+            throw ValidationException::withMessages(['checkout' => 'Sıfır tutarlı sipariş için bu ödeme yöntemi kullanılamıyor.']);
+        }
+
+        $cumulative = 0;
+        $allocated = 0;
+        foreach ($lines as &$line) {
+            $cumulative += $line['quantity'] * $line['unit_price_minor'];
+            $throughLine = $this->coupons->portion($price['discount'], $cumulative, $subtotal ?: 1);
+            $line['discount_minor'] = $throughLine - $allocated;
+            $allocated = $throughLine;
+        }
+        unset($line);
         $policies = [];
         foreach (StoreSettings::POLICIES as $key => $policy) {
             $policies[$key] = (string) $store->getAttribute($policy['field']);
         }
         $policies['seller'] = $store->company_name."\n".$store->company_address."\n".$store->contact_email;
 
-        return compact('lines', 'policies', 'methods', 'subtotal', 'shipping') + ['total' => $subtotal + $shipping];
+        return compact('lines', 'policies', 'methods', 'subtotal', 'shipping', 'total') + $price;
     }
 
     /**
@@ -83,6 +104,7 @@ class PlaceOrder
             'payment_details' => $method === PaymentMethod::BankTransfer ? $store->bank_account : null,
             'payment_expires_at' => $method === PaymentMethod::BankTransfer ? now()->addHours(48) : null,
             'user_id' => $user?->id, 'checkout_key' => $key, 'delivery' => $delivery, 'policies' => $quote['policies'],
+            'coupon_id' => $quote['coupon_id'], 'coupon_code' => $quote['coupon_code'], 'discount_minor' => $quote['discount'],
             'subtotal_minor' => $quote['subtotal'], 'shipping_minor' => $quote['shipping'], 'total_minor' => $quote['total'],
         ]);
 
@@ -99,6 +121,7 @@ class PlaceOrder
 
         $order->items()->createMany($quote['lines']);
         $cart?->items()->delete();
+        $cart?->update(['coupon_id' => null]);
 
         return $order;
     }
