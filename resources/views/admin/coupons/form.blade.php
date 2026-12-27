@@ -22,7 +22,17 @@
     <x-field name="limit_total" label="Toplam kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_total" />
     <x-field name="limit_per_customer" label="Hesap başına kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_per_customer" />
     <x-field name="customer_email" label="Belirli müşterinin kayıtlı e-postası" type="email" :value="$customerEmail ?? null" />
-    <p class="self-end text-sm text-stone-600">Hesaba atanmış veya hesap kullanım sınırı olan kuponlar giriş gerektirir.</p>
+    <div class="grid gap-1">
+        <label for="customer_group_id" class="font-semibold">Müşteri grubu</label>
+        <select id="customer_group_id" name="customer_group_id" class="rounded-lg border border-stone-300 px-3 py-2">
+            <option value="">Grup sınırı yok</option>
+            @foreach ($customerGroups as $id => $name)
+                <option value="{{ $id }}" @selected((string) old('customer_group_id', $coupon->customer_group_id) === (string) $id)>{{ $name }}</option>
+            @endforeach
+        </select>
+        @error('customer_group_id')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
+    </div>
+    <p class="self-end text-sm text-stone-600">Hesaba veya gruba atanmış ya da hesap kullanım sınırı olan kuponlar giriş gerektirir.</p>
     <x-field name="starts_at" label="Başlangıç (TSİ)" type="datetime-local" :value="$coupon->starts_at?->setTimezone('Europe/Istanbul')->format('Y-m-d\TH:i')" />
     <x-field name="ends_at" label="Bitiş (TSİ)" type="datetime-local" :value="$coupon->ends_at?->setTimezone('Europe/Istanbul')->format('Y-m-d\TH:i')" />
     <label class="flex items-center gap-2 sm:col-span-2">

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Catalog\Category;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\Variant;
+use App\Domain\Customers\CustomerGroup;
 use App\Domain\Orders\Order;
 use App\Domain\Promotions\Coupon;
 use App\Domain\Store\StoreSettings;
@@ -446,6 +447,55 @@ class CheckoutTest extends TestCase
         $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasErrors('coupon');
     }
 
+    public function test_customer_group_membership_is_authorized_and_rechecked_during_checkout(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $buyer = User::factory()->create();
+        $outsider = User::factory()->create();
+        $staff = $this->staff('marketing');
+
+        $this->get(route('admin.customer-groups'))->assertOk()->assertSee('Henüz müşteri grubu yok.');
+        $this->post(route('admin.customer-groups.store'), ['name' => 'Atölye üyeleri'])->assertSessionHasNoErrors();
+        $group = CustomerGroup::query()->sole();
+        $this->put(route('admin.customer-groups.update', $group), ['name' => 'Atölye kulübü'])->assertSessionHasNoErrors();
+        $addMember = route('admin.customer-groups.members.store', $group);
+        $removeMember = route('admin.customer-groups.members.destroy', [$group, $buyer]);
+        $this->post($addMember, ['email' => $staff->email])->assertSessionHasErrors('email');
+        $this->post($addMember, ['email' => $buyer->email])->assertSessionHasNoErrors();
+        $this->post($addMember, ['email' => $buyer->email])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('customer_group_members', 1);
+        $this->get(route('admin.customer-groups.edit', $group))->assertOk()->assertSee($buyer->email)->assertDontSee($outsider->email);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'customer_group.member_added', 'user_id' => $staff->id]);
+
+        $fields = ['code' => 'ATOLYE', 'kind' => 'percent', 'percent' => 10, 'enabled' => 1];
+        $this->post(route('admin.coupons.store'), $fields + ['customer_group_id' => 99999])->assertSessionHasErrors('customer_group_id');
+        $this->post(route('admin.coupons.store'), $fields + ['customer_group_id' => $group->id])->assertSessionHasNoErrors();
+        $coupon = Coupon::query()->sole();
+        $this->get(route('admin.coupons.edit', $coupon))->assertOk()->assertSee('Atölye kulübü');
+
+        $this->staff('catalog');
+        $this->get(route('admin.customer-groups.edit', $group))->assertForbidden();
+        $this->delete($removeMember)->assertForbidden();
+        $this->actingAs($outsider);
+        $this->post($addMember, ['email' => $outsider->email])->assertForbidden();
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasErrors('coupon');
+
+        $this->actingAs($buyer);
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasNoErrors();
+        $quote = $this->quoteKey();
+        $this->actingAs($staff)->withSession(['two_factor_proof' => RequireStaffTwoFactor::proof($staff)])->delete($removeMember)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('audit_logs', ['event' => 'customer_group.member_removed', 'user_id' => $staff->id]);
+        $this->actingAs($buyer)->post(route('checkout.store'), $this->delivery($quote))->assertSessionHasErrors('coupon');
+        $this->assertDatabaseCount('orders', 0);
+
+        $this->actingAs($staff)->post($addMember, ['email' => $buyer->email])->assertSessionHasNoErrors();
+        $this->actingAs($buyer)->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $this->assertSame(1500, Order::query()->sole()->discount_minor);
+    }
+
     private function configureStore(): void
     {
         StoreSettings::current()->forceFill([
@@ -487,7 +537,7 @@ class CheckoutTest extends TestCase
         ];
     }
 
-    private function staff(string $role): void
+    private function staff(string $role): User
     {
         $user = User::factory()->create([
             'role' => $role, 'two_factor_secret' => encrypt('test-only'), 'two_factor_confirmed_at' => now(),
@@ -495,5 +545,7 @@ class CheckoutTest extends TestCase
         $this->actingAs($user)->withSession([
             'two_factor_proof' => RequireStaffTwoFactor::proof($user), 'auth.password_confirmed_at' => time(),
         ]);
+
+        return $user;
     }
 }

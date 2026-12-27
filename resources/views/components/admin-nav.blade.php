@@ -9,6 +9,9 @@
     @can('update-store-settings')
         <a href="{{ route('admin.checkout') }}" @if(request()->routeIs('admin.checkout*')) aria-current="page" @endif>Sipariş ayarları</a>
     @endcan
+    @can('manage-customer-groups')
+        <a href="{{ route('admin.customer-groups') }}" @if(request()->routeIs('admin.customer-groups*')) aria-current="page" @endif>Müşteri grupları</a>
+    @endcan
     @can('manage-coupons')
         <a href="{{ route('admin.coupons') }}" @if(request()->routeIs('admin.coupons*')) aria-current="page" @endif>Kuponlar</a>
     @endcan

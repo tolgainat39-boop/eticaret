@@ -61,3 +61,5 @@ Kupon, sipariş oluşturulurken tekrar doğrulanır. Kullanım sınırı, kupon 
 Kupon kapsamı SKU girişlerini kalıcı varyasyon kimliklerine bağlar. Kategori eşleşmesi ürünün kategori yolunu kullanır. Sabit ve yüzdesel indirim uygun satır tutarlarıyla orantılı dağıtılır. Sipariş satırı bu tutarı iade hesabı için saklar.
 
 İlk sipariş kuralı, üyenin iptal edilmemiş tüm siparişlerini kapsar. Üye sepeti işlemi kullanıcı satırını kilitler. Sipariş yazılmadan önce kupon kilidi altında güncel sipariş geçmişi okunur.
+
+Müşteri grubu üyeliği kullanıcı rollerinden bağımsızdır. Kupon bir gruba bağlanabilir. Sepet ve sipariş, grubun güncel üyeliğini ve hesabın müşteri rolünü doğrular. Üyelik değişiklikleri ödeme akışıyla aynı kullanıcı satırı kilidini kullanır.

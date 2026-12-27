@@ -3,8 +3,10 @@
 namespace App\Domain\Promotions;
 
 use App\Domain\Catalog\CategoryTree;
+use App\Domain\Identity\Role;
 use App\Domain\Orders\Order;
 use Brick\Math\BigInteger;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ApplyCoupon
@@ -25,6 +27,14 @@ class ApplyCoupon
             || ($coupon->customer_id !== null && $coupon->customer_id !== $customer)
             || ($coupon->limit_per_customer !== null && $customer === null)
             || $subtotal < $coupon->minimum_minor || ($coupon->maximum_minor !== null && $subtotal > $coupon->maximum_minor) || $subtotal === 0) {
+            $this->unavailable();
+        }
+
+        if ($coupon->customer_group_id !== null
+            && ($customer === null || DB::table('customer_group_members')->join('users', 'users.id', '=', 'customer_group_members.user_id')
+                ->where('customer_group_id', $coupon->customer_group_id)->where('user_id', $customer)
+                ->where('users.role', Role::Customer->value)->when($lock, fn ($query) => $query->lockForUpdate())
+                ->first(['user_id']) === null)) {
             $this->unavailable();
         }
 

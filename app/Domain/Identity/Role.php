@@ -39,7 +39,7 @@ enum Role: string
             Permission::ViewStoreSettings => in_array($this, [self::Owner, self::Administrator, self::ReadOnly], true),
             Permission::UpdateStoreSettings => in_array($this, [self::Owner, self::Administrator], true),
             Permission::ViewCatalog => in_array($this, [self::Owner, self::Administrator, self::Catalog, self::ReadOnly], true),
-            Permission::ManageCoupons => in_array($this, [self::Owner, self::Administrator, self::Marketing], true),
+            Permission::ManageCoupons, Permission::ManageCustomerGroups => in_array($this, [self::Owner, self::Administrator, self::Marketing], true),
             Permission::ManageCatalog => in_array($this, [self::Owner, self::Administrator, self::Catalog], true),
         };
     }

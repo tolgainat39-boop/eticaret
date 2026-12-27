@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Catalog\CategoryTree;
 use App\Domain\Catalog\Money;
 use App\Domain\Catalog\Variant;
+use App\Domain\Customers\CustomerGroup;
 use App\Domain\Orders\Order;
 use App\Domain\Promotions\Coupon;
 use App\Models\User;
@@ -61,6 +62,7 @@ class CouponAdminController extends Controller
             'maximum_discount' => $money,
             'limit_total' => ['nullable', 'integer', 'between:1,100000'],
             'limit_per_customer' => ['nullable', 'integer', 'between:1,100000'],
+            'customer_group_id' => ['nullable', 'integer', 'exists:customer_groups,id'],
             'customer_email' => ['nullable', 'email', 'max:254', 'exists:users,email'],
             'starts_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'ends_at' => ['nullable', 'date_format:Y-m-d\TH:i', Rule::when($request->filled('starts_at'), 'after:starts_at')],
@@ -104,6 +106,7 @@ class CouponAdminController extends Controller
                     'starts_at' => isset($data['starts_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['starts_at'], 'Europe/Istanbul')?->utc() : null,
                     'ends_at' => isset($data['ends_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['ends_at'], 'Europe/Istanbul')?->utc() : null,
                     'enabled' => (bool) $data['enabled'],
+                    'customer_group_id' => array_key_exists('customer_group_id', $data) ? $data['customer_group_id'] : $target->customer_group_id,
                     'first_purchase_only' => (bool) ($data['first_purchase_only'] ?? $target->first_purchase_only),
                 ])->saveOrFail();
                 DB::table('audit_logs')->insert([
@@ -147,6 +150,7 @@ class CouponAdminController extends Controller
         $skus = Variant::query()->whereKey(array_unique([...$included, ...$excluded]))->pluck('sku', 'id');
 
         return [
+            'customerGroups' => CustomerGroup::query()->orderBy('name')->pluck('name', 'id'),
             'categories' => $tree->options()->mapWithKeys(fn ($category) => [$category->id => $tree->label($category->id)]),
             'includedSkus' => $skus->only($included)->implode(', '),
             'excludedSkus' => $skus->only($excluded)->implode(', '),

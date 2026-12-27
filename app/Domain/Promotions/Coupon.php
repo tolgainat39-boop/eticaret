@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property array{include_skus?: list<int>, exclude_skus?: list<int>, include_categories?: list<int>, exclude_categories?: list<int>}|null $product_rules
  */
-#[Fillable(['code', 'kind', 'value', 'minimum_minor', 'maximum_discount_minor', 'limit_total', 'limit_per_customer', 'customer_id', 'starts_at', 'ends_at', 'enabled', 'product_rules', 'maximum_minor', 'minimum_quantity', 'first_purchase_only'])]
+#[Fillable(['code', 'kind', 'value', 'minimum_minor', 'maximum_discount_minor', 'limit_total', 'limit_per_customer', 'customer_id', 'starts_at', 'ends_at', 'enabled', 'product_rules', 'maximum_minor', 'minimum_quantity', 'first_purchase_only', 'customer_group_id'])]
 class Coupon extends Model
 {
     public const KINDS = ['fixed' => 'Sabit tutar', 'percent' => 'Yüzde', 'shipping' => 'Ücretsiz kargo'];

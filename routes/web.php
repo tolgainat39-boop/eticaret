@@ -5,6 +5,7 @@ use App\Http\Controllers\CatalogAdminController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponAdminController;
+use App\Http\Controllers\CustomerGroupController;
 use App\Http\Controllers\OrderAdminController;
 use App\Http\Controllers\OrderReturnAdminController;
 use App\Http\Controllers\ProductImageController;
@@ -79,6 +80,14 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
         Route::get('/{product}', [CatalogAdminController::class, 'edit'])->name('admin.catalog.edit');
         Route::post('/', [CatalogAdminController::class, 'save'])->name('admin.catalog.store');
         Route::put('/{product}', [CatalogAdminController::class, 'save'])->name('admin.catalog.update');
+    });
+    Route::middleware('can:manage-customer-groups')->prefix('customer-groups')->name('admin.customer-groups')->group(function () {
+        Route::get('/', [CustomerGroupController::class, 'index']);
+        Route::post('/', [CustomerGroupController::class, 'save'])->name('.store');
+        Route::get('/{group}', [CustomerGroupController::class, 'edit'])->name('.edit');
+        Route::put('/{group}', [CustomerGroupController::class, 'save'])->name('.update');
+        Route::post('/{group}/members', [CustomerGroupController::class, 'addMember'])->name('.members.store');
+        Route::delete('/{group}/members/{member}', [CustomerGroupController::class, 'removeMember'])->name('.members.destroy');
     });
     Route::middleware('can:manage-coupons')->prefix('coupons')->group(function () {
         Route::get('/', [CouponAdminController::class, 'index'])->name('admin.coupons');
