@@ -114,3 +114,9 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - **C / 05.3, 14:** Yetkili ekip, etkin ve süresi dolmamış bir kupondan işlem başına 1–100 kod üretebilir. Kodlar şablon koşullarını kopyalar, güvenli rastgele üretilir ve toplam kullanım sınırı birdir. Grup ve kodlar tek işlemde kaydedilir. Aynı formun tekrar gönderilmesi ek kod üretmez.
 - Toplu kodlar parola onaylı CSV indirmeyle alınabilir. Üretim ve indirme denetim kaydına yazılır. Kod ve tek kullanım sınırı sonradan değiştirilemez. İptal ve iade kuralları mevcut kupon davranışını izler.
 - **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 35 test ve 682 doğrulamayla geçti. Yeni HTTP sınaması grup üretimini, tekrar gönderimi, kod biçimini, değişmez kullanım sınırını, CSV içeriğini, parola onayı ve erişim kontrolünü, sipariş sonrası yeniden kullanımın reddini doğruladı. Pint, Larastan ve `npm run build` geçti.
+
+### Kupon filtreleri ve seçili kodları durdurma
+
+- **C / 05.3, 14:** Kupon listesi koda, türe ve yönetim durumuna göre filtrelenebilir. Yetkili ekip, seçilen kodları onay ekranında görüp birlikte durdurabilir.
+- Durdurma, etkilenen kupon kimlikleriyle denetim kaydına yazılır. Açık ödeme özeti durdurulmuş kuponu kullanamaz. Önceki siparişlerdeki kupon kodu ve indirim tutarı korunur.
+- **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 36 test ve 726 doğrulamayla geçti. HTTP sınaması filtreleri, yetkiyi, onaysız ve tekrar gönderimleri, eski ödeme özetini ve önceki sipariş kaydını denetledi. Chromium 390 pikselde giriş, filtre, seçim, onay, sonuç ve yatay taşma kontrolleri geçti. Pint, Larastan ve `npm run build` geçti.

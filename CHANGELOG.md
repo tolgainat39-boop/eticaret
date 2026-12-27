@@ -24,3 +24,4 @@
 - Üye hesaplarına özel ilk sipariş kuponu.
 - Yönetilebilir müşteri grupları ve grup üyeliğine bağlı kuponlar.
 - Toplu tek kullanımlık kupon üretimi ve yetkili CSV indirme.
+- Kupon türü ve durum filtreleri ile onaylı toplu durdurma.

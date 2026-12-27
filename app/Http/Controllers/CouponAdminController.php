@@ -23,15 +23,69 @@ class CouponAdminController extends Controller
 {
     public function index(Request $request): View
     {
-        $data = $request->validate(['code' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{1,32}$/D']]);
-        $code = $data['code'] ?? null;
+        $filters = $request->validate([
+            'code' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{1,32}$/D'],
+            'kind' => ['nullable', Rule::in(array_keys(Coupon::KINDS))],
+            'status' => ['nullable', Rule::in(['enabled', 'disabled'])],
+        ]);
+        $code = $filters['code'] ?? null;
         $coupons = Coupon::query()
             ->when($code !== null, fn ($query) => $query->where('code', strtoupper($code ?? '')))
+            ->when(isset($filters['kind']), fn ($query) => $query->where('kind', $filters['kind']))
+            ->when(isset($filters['status']), fn ($query) => $query->where('enabled', $filters['status'] === 'enabled'))
             ->latest('id')->paginate(20)->withQueryString();
 
         $coupon = new Coupon;
 
-        return view('admin.coupons.index', compact('coupons', 'code', 'coupon') + $this->formOptions($coupon));
+        return view('admin.coupons.index', compact('coupons', 'filters', 'coupon') + $this->formOptions($coupon));
+    }
+
+    public function reviewStop(Request $request): View
+    {
+        $data = $request->validate([
+            'coupons' => ['required', 'array', 'list', 'between:1,20'],
+            'coupons.*' => ['bail', 'required', 'integer', 'min:1', 'distinct'],
+        ], ['coupons.required' => 'Durdurmak için en az bir kupon seçin.']);
+
+        $coupons = Coupon::query()->whereKey($data['coupons'])->orderBy('id')->get();
+        if ($coupons->count() !== count($data['coupons'])) {
+            throw ValidationException::withMessages(['coupons' => 'Seçimde artık bulunmayan bir kupon var. Listeyi yenileyin.']);
+        }
+
+        $token = (string) Str::uuid();
+        $request->session()->put('coupon_stop_preview', [
+            'token' => $token, 'ids' => $coupons->modelKeys(), 'actor' => $request->user()?->id,
+        ]);
+
+        return view('admin.coupons.review-stop', compact('coupons', 'token'));
+    }
+
+    public function stopSelected(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['token' => ['required', 'uuid'], 'confirmed' => ['accepted']]);
+        $preview = $request->session()->get('coupon_stop_preview');
+        if (! is_array($preview) || $preview['token'] !== $data['token'] || $preview['actor'] !== $request->user()?->id) {
+            return to_route('admin.coupons')->withErrors(['coupons' => 'Onay artık geçerli değil. Kuponları yeniden seçin.']);
+        }
+
+        $count = DB::transaction(function () use ($request, $preview) {
+            $activeIds = Coupon::query()->whereKey($preview['ids'])->where('enabled', true)
+                ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+            if ($activeIds === []) {
+                return 0;
+            }
+
+            $updated = Coupon::query()->whereKey($activeIds)->update(['enabled' => false]);
+            DB::table('audit_logs')->insert([
+                'user_id' => $request->user()?->id, 'event' => 'coupons.stopped',
+                'context' => json_encode(['coupon_ids' => $activeIds], JSON_THROW_ON_ERROR), 'created_at' => now(),
+            ]);
+
+            return $updated;
+        }, 3);
+        $request->session()->forget('coupon_stop_preview');
+
+        return to_route('admin.coupons')->with('notice', $count === 0 ? 'Seçilen kuponlar zaten pasif.' : $count.' kupon durduruldu.');
     }
 
     public function edit(Coupon $coupon): View

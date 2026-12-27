@@ -557,6 +557,57 @@ class CheckoutTest extends TestCase
         $this->post(route('cart.coupon.apply'), ['code' => $codes[1]->code])->assertSessionHasNoErrors();
     }
 
+    public function test_admin_filters_and_stops_selected_coupons_without_changing_orders(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $used = Coupon::query()->create(['code' => 'USED10', 'kind' => 'percent', 'value' => 10, 'enabled' => true]);
+        $pending = Coupon::query()->create(['code' => 'PENDING5', 'kind' => 'fixed', 'value' => 500, 'enabled' => true]);
+        $untouched = Coupon::query()->create(['code' => 'SHIPPING', 'kind' => 'shipping', 'value' => 0, 'enabled' => true]);
+        Coupon::query()->create(['code' => 'DISABLED10', 'kind' => 'percent', 'value' => 10, 'enabled' => false]);
+
+        $this->actingAs(User::factory()->create())->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $used->code])->assertSessionHasNoErrors();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $order = Order::query()->sole();
+
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $pending->code])->assertSessionHasNoErrors();
+        $quote = $this->quoteKey();
+
+        $review = route('admin.coupons.stop.review');
+        $stop = route('admin.coupons.stop.selected');
+        $selected = ['coupons' => [$used->id, $pending->id]];
+        $this->staff('catalog');
+        $this->post($review, $selected)->assertForbidden();
+        $this->put($stop, ['confirmed' => 1, 'token' => (string) Str::uuid()])->assertForbidden();
+
+        $this->staff('marketing');
+        $this->get(route('admin.coupons', ['kind' => 'percent', 'status' => 'enabled']))
+            ->assertOk()->assertSee($used->code)->assertDontSee('DISABLED10')->assertDontSee($pending->code);
+        $this->get(route('admin.coupons', ['code' => 'disabled10', 'status' => 'disabled']))
+            ->assertOk()->assertSee('DISABLED10')->assertDontSee($untouched->code);
+        $this->post($review, ['coupons' => [$used->id, 999999]])->assertSessionHasErrors('coupons');
+        $this->post($review, $selected)->assertOk()->assertSee($used->code)->assertSee($pending->code)->assertDontSee($untouched->code);
+        $this->assertTrue($used->refresh()->enabled);
+        $this->assertTrue($pending->refresh()->enabled);
+        $payload = ['token' => session('coupon_stop_preview.token'), 'confirmed' => 1];
+        $this->put($stop, ['token' => $payload['token']])->assertSessionHasErrors('confirmed');
+        $this->put($stop, ['token' => (string) Str::uuid()] + $payload)->assertSessionHasErrors('coupons');
+        $this->put($stop, $payload)->assertRedirect(route('admin.coupons'))->assertSessionHas('notice', '2 kupon durduruldu.');
+        $this->put($stop, $payload)->assertSessionHasErrors('coupons');
+
+        $this->assertFalse($used->refresh()->enabled);
+        $this->assertFalse($pending->refresh()->enabled);
+        $this->assertTrue($untouched->refresh()->enabled);
+        $this->assertSame(1, DB::table('audit_logs')->where('event', 'coupons.stopped')->count());
+        $this->assertSame(1500, $order->refresh()->discount_minor);
+        $this->assertSame('USED10', $order->coupon_code);
+        $this->actingAs($buyer)->post(route('checkout.store'), $this->delivery($quote))->assertSessionHasErrors('coupon');
+        $this->assertDatabaseCount('orders', 1);
+    }
+
     private function configureStore(): void
     {
         StoreSettings::current()->forceFill([

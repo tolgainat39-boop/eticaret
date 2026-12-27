@@ -97,6 +97,8 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
             ->middleware(['password.confirm', 'throttle:10,1'])->name('admin.coupons.batches.export');
         Route::post('/{coupon}/batches', [CouponBatchController::class, 'store'])
             ->middleware('throttle:10,1')->name('admin.coupons.batches.store');
+        Route::post('/stop/review', [CouponAdminController::class, 'reviewStop'])->block()->name('admin.coupons.stop.review');
+        Route::put('/stop/selected', [CouponAdminController::class, 'stopSelected'])->block()->name('admin.coupons.stop.selected');
         Route::get('/{coupon}', [CouponAdminController::class, 'edit'])->name('admin.coupons.edit');
         Route::post('/', [CouponAdminController::class, 'save'])->name('admin.coupons.store');
         Route::put('/{coupon}', [CouponAdminController::class, 'save'])->name('admin.coupons.update');
