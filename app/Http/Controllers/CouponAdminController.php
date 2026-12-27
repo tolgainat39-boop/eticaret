@@ -65,6 +65,7 @@ class CouponAdminController extends Controller
             'starts_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'ends_at' => ['nullable', 'date_format:Y-m-d\TH:i', Rule::when($request->filled('starts_at'), 'after:starts_at')],
             'enabled' => ['required', 'boolean'],
+            'first_purchase_only' => ['sometimes', 'required', 'boolean'],
         ]);
         $value = match ($data['kind']) {
             'fixed' => Money::fromDecimal($data['fixed_value']),
@@ -103,6 +104,7 @@ class CouponAdminController extends Controller
                     'starts_at' => isset($data['starts_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['starts_at'], 'Europe/Istanbul')?->utc() : null,
                     'ends_at' => isset($data['ends_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['ends_at'], 'Europe/Istanbul')?->utc() : null,
                     'enabled' => (bool) $data['enabled'],
+                    'first_purchase_only' => (bool) ($data['first_purchase_only'] ?? $target->first_purchase_only),
                 ])->saveOrFail();
                 DB::table('audit_logs')->insert([
                     'user_id' => $request->user()?->id, 'event' => 'coupon.saved',

@@ -54,6 +54,14 @@ class ApplyCoupon
             $this->unavailable();
         }
 
+        if ($coupon->first_purchase_only
+            && ($customer === null || Order::query()->where('user_id', $customer)->where('status', '!=', 'cancelled')
+                ->when($lock, fn ($query) => $query->lockForUpdate())->orderBy('id')->first(['id']) !== null)) {
+            throw ValidationException::withMessages([
+                'coupon' => 'Bu kupon ilk siparişe özeldir. İptal edilmemiş siparişi bulunmayan bir hesapla giriş yapın.',
+            ]);
+        }
+
         $used = Order::query()->where('coupon_id', $couponId)->where('status', '!=', 'cancelled');
         if ($coupon->limit_total !== null
             && (clone $used)->when($lock, fn ($query) => $query->lockForUpdate())->orderBy('id')->offset($coupon->limit_total - 1)->first(['id']) !== null) {

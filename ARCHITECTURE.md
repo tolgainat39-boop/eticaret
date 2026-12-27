@@ -59,3 +59,5 @@ Kupon, sipariş oluşturulurken tekrar doğrulanır. Kullanım sınırı, kupon 
 Ürün indirimi en küçük para biriminde ve kargo ücretinden ayrı hesaplanır. Ücretsiz kargo eşiği indirim öncesi ürün toplamına göre değerlendirilir. Sipariş satırı toplam indirimin orantılı payını saklar. İade hesabı sipariş anındaki satır indirimini ve daha önce iade edilen adedi kullanır.
 
 Kupon kapsamı SKU girişlerini kalıcı varyasyon kimliklerine bağlar. Kategori eşleşmesi ürünün kategori yolunu kullanır. Sabit ve yüzdesel indirim uygun satır tutarlarıyla orantılı dağıtılır. Sipariş satırı bu tutarı iade hesabı için saklar.
+
+İlk sipariş kuralı, üyenin iptal edilmemiş tüm siparişlerini kapsar. Üye sepeti işlemi kullanıcı satırını kilitler. Sipariş yazılmadan önce kupon kilidi altında güncel sipariş geçmişi okunur.

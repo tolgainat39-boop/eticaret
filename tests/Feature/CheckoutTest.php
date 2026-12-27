@@ -398,6 +398,54 @@ class CheckoutTest extends TestCase
         $this->assertSame(9000, $items['NEUTRAL']->refundMerchandise(1));
     }
 
+    public function test_first_purchase_coupon_requires_an_account_and_becomes_available_after_cancellation(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $buyer = User::factory()->create();
+        $fields = ['code' => 'ILKSIPARIS', 'kind' => 'percent', 'percent' => 10, 'enabled' => 1];
+
+        $this->staff('marketing');
+        $this->post(route('admin.coupons.store'), $fields + ['first_purchase_only' => 2])
+            ->assertSessionHasErrors('first_purchase_only');
+        $this->post(route('admin.coupons.store'), $fields + ['first_purchase_only' => 1])->assertSessionHasNoErrors();
+        $coupon = Coupon::query()->sole();
+        $this->get(route('admin.coupons.edit', $coupon))->assertOk()->assertSee('Yalnızca ilk sipariş');
+        $this->assertTrue($coupon->first_purchase_only);
+
+        $this->app['auth']->forgetGuards();
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasErrors('coupon');
+
+        $this->actingAs($buyer);
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $first = Order::query()->sole();
+        $this->assertNull($first->coupon_id);
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasErrors('coupon');
+
+        $this->staff('marketing');
+        $this->put(route('admin.coupons.update', $coupon), $fields + ['first_purchase_only' => 0])->assertSessionHasNoErrors();
+        $this->assertFalse($coupon->refresh()->first_purchase_only);
+        $this->actingAs($buyer)->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasNoErrors();
+        $key = $this->quoteKey();
+
+        $this->staff('marketing');
+        $this->put(route('admin.coupons.update', $coupon), $fields + ['first_purchase_only' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($buyer)->post(route('checkout.store'), $this->delivery($key))->assertSessionHasErrors('coupon');
+        $this->assertDatabaseCount('orders', 1);
+
+        $this->staff('orders');
+        $this->put(route('admin.orders.transition', $first), ['action' => 'cancel'])->assertSessionHasNoErrors();
+        $this->actingAs($buyer)->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $order = Order::query()->latest('id')->firstOrFail();
+        $this->assertSame($coupon->id, $order->coupon_id);
+        $this->assertSame(1500, $order->discount_minor);
+
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasErrors('coupon');
+    }
+
     private function configureStore(): void
     {
         StoreSettings::current()->forceFill([

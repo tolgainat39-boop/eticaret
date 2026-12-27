@@ -25,6 +25,11 @@
     <p class="self-end text-sm text-stone-600">Hesaba atanmış veya hesap kullanım sınırı olan kuponlar giriş gerektirir.</p>
     <x-field name="starts_at" label="Başlangıç (TSİ)" type="datetime-local" :value="$coupon->starts_at?->setTimezone('Europe/Istanbul')->format('Y-m-d\TH:i')" />
     <x-field name="ends_at" label="Bitiş (TSİ)" type="datetime-local" :value="$coupon->ends_at?->setTimezone('Europe/Istanbul')->format('Y-m-d\TH:i')" />
+    <label class="flex items-center gap-2 sm:col-span-2">
+        <input type="hidden" name="first_purchase_only" value="0">
+        <input type="checkbox" name="first_purchase_only" value="1" @checked(old('first_purchase_only', $coupon->first_purchase_only ?? false)) aria-describedby="first-purchase-help"> Yalnızca ilk sipariş
+    </label>
+    <p id="first-purchase-help" class="text-sm text-stone-600 sm:col-span-2">Giriş gerekir. İptal edilmemiş bir siparişi olan hesap bu kuponu kullanamaz.</p>
     <fieldset class="grid gap-3 rounded-lg border p-3 sm:col-span-2 sm:grid-cols-2" aria-describedby="coupon-scope-help">
         <legend class="px-1 font-semibold">Ürün kapsamı</legend>
         <p id="coupon-scope-help" class="text-sm text-stone-600 sm:col-span-2">SKU kodlarını virgül veya yeni satırla ayırın. Dahil listeleri boşsa tüm ürünler uygundur. Doluysa SKU veya kategori eşleşmesi yeterlidir. Hariç kuralları önceliklidir. Kategoriler alt kategorilerini de kapsar.</p>
