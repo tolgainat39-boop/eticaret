@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\Money;
+use App\Domain\GiftCards\GiftCardLedger;
 use App\Domain\Orders\Order;
 use App\Domain\Orders\OrderSearch;
 use App\Domain\Orders\PaymentMethod;
@@ -141,7 +142,7 @@ class OrderAdminController extends Controller
         return to_route('admin.checkout')->with('notice', 'Havale ayarları kaydedildi. Önceki siparişlerin ödeme bilgileri korunur.');
     }
 
-    public function transition(Request $request, Order $order, ReleaseOrderStock $stock): RedirectResponse
+    public function transition(Request $request, Order $order, ReleaseOrderStock $stock, GiftCardLedger $giftCards): RedirectResponse
     {
         $data = $request->validate([
             'action' => ['required', Rule::in(['ship', 'deliver', 'collect', 'cancel'])],
@@ -152,7 +153,7 @@ class OrderAdminController extends Controller
         Gate::authorize($data['action'] === 'collect' ? 'collect-orders' : 'fulfil-orders');
 
         try {
-            DB::transaction(function () use ($order, $data, $request, $stock) {
+            DB::transaction(function () use ($order, $data, $request, $stock, $giftCards) {
                 $order = Order::query()->lockForUpdate()->findOrFail($order->id);
                 $action = $data['action'];
                 $changes = match ($action) {
@@ -175,6 +176,9 @@ class OrderAdminController extends Controller
                 }
 
                 $order->forceFill($changes)->saveOrFail();
+                if ($action === 'cancel') {
+                    $giftCards->releaseCancelled($order);
+                }
                 $this->audit($request, 'order.'.$action, ['order_id' => $order->id]);
             }, 3);
         } catch (UniqueConstraintViolationException $exception) {

@@ -127,3 +127,9 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - Alt ve üst sepet sınırları ilk ürün toplamına bakar. Ürün indirimleri girilme sırasıyla uygun kalemlerin kalan tutarına uygulanır. Kargo eşiği indirim öncesi ürün toplamına göre belirlenir. Kargo kuponunun kazancı ayrıca kaydedilir.
 - Siparişte her kod ve indirimi saklanır. Kuponların tüm kullanım sınırları sipariş sırasında tekrar denetlenir. İptal kullanım hakkını yeniden açar. Önceki tek kodlu siparişler kullanım geçmişinde korunur.
 - **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 37 test ve 777 doğrulamayla geçti. HTTP sınaması birlikte kullanım iznini, yinelenen kodu, ikinci kargo kuponunu, sıralı indirimi, kod çıkarmayı, eski ödeme özetini, fişi, kupon kullanım geçmişini ve iptal sonrası kullanımı doğruladı. Gerçek MySQL üzerinde iki işlem son ortak kupon hakkı için eşzamanlı çalıştırıldı. Tek sipariş, iki kupon kaydı ve tek stok düşümü doğrulandı. Pint, Larastan ve `npm run build` geçti.
+
+### Hediye çeki bakiye defteri
+
+- **C / 03, 14:** Hediye çeki bakiyesi kuponlardan ayrı saklanır. Üretim, harcama ve iptal iadeleri tutar ve kalan bakiyeyle hareket defterinde kaydedilir. Ham kod yalnızca üretim sonucunda döner. Sipariş iptali ve havale vadesinin dolması bakiyeyi sipariş durumuyla aynı işlemde geri yükler.
+- **Açık:** Yetkili çek oluşturma ekranı, sepete kod girme, ödeme tutarına bakiye uygulama ve kısmi iade dağıtımı. Hediye çeki henüz mağazada satışa açık değildir.
+- **Doğrulama:** PHP 8.4 ile SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 38 test ve 804 doğrulama geçti. Bakiye sınırı, kısmi harcama, geçersiz ve süresi dolan kod, tekrar harcama, gerçek sipariş iptali ve havale süresi sonunda bir kez bakiye iadesi sınandı. Pint, Larastan ve `npm run build` geçti.

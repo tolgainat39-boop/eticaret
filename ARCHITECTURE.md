@@ -67,3 +67,5 @@ Müşteri grubu üyeliği kullanıcı rollerinden bağımsızdır. Kupon bir gru
 Toplu üretim, şablon kuponun güncel koşullarını yeni kupon kayıtlarına kopyalar. Üretim işleminin benzersiz kimliği tekrar gönderilen formu tanır. Kodların kullanım sınırı kupon satırı üzerinden denetlenir. CSV yalnızca değiştirilemeyen, sistemde üretilmiş kodları içerir.
 
 Birleşik kuponlarda kodlar kimlik sırasıyla kilitlenir, indirimler sepete giriş sırasıyla uygulanır. Her kodun ürün ve kargo indirimi siparişle aynı işlemde `order_coupons` tablosuna yazılır. Önceki siparişlerdeki tekil kupon alanı kullanım geçmişine dahildir. Kalem iadeleri birleşik ürün indirimi sonrası bedeli kullanır.
+
+Hediye çekinin bakiye alanı ve hareket defteri aynı işlemde güncellenir. Sipariş ve çek satırları kilitlenir. Sipariş ve hareket türü için benzersizlik kuralı tekrar harcamayı ve tekrar iptal iadesini önler. Çek kodunun yalnızca özeti ve son altı karakteri saklanır.

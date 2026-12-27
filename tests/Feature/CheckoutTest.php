@@ -6,6 +6,7 @@ use App\Domain\Catalog\Category;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\Variant;
 use App\Domain\Customers\CustomerGroup;
+use App\Domain\GiftCards\GiftCardLedger;
 use App\Domain\Orders\Order;
 use App\Domain\Promotions\Coupon;
 use App\Domain\Promotions\CouponBatch;
@@ -15,6 +16,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
@@ -174,8 +176,12 @@ class CheckoutTest extends TestCase
         $this->post(route('cart.add', $variant), ['quantity' => 2])->assertRedirect();
         $this->post(route('checkout.store'), $this->delivery($this->quoteKey()) + ['payment_method' => 'bank_transfer'])->assertRedirect();
         $order = Order::query()->sole();
+        $ledger = app(GiftCardLedger::class);
+        $card = $ledger->issue(User::factory()->create(['role' => 'finance']), 10000)['card'];
+        $ledger->spend($card, $order, 2500);
         $this->artisan('orders:expire-bank-transfers')->expectsOutput('Expired bank transfers: 0')->assertSuccessful();
         $this->assertSame(1, $variant->refresh()->stock);
+        $this->assertSame(7500, $card->refresh()->balance_minor);
 
         $this->travel(49)->hours();
         $this->get(route('checkout.receipt', $order))->assertOk()->assertSee('Bu siparişe havale yapmayın')->assertDontSee('TR200000000000000000000001');
@@ -183,6 +189,8 @@ class CheckoutTest extends TestCase
         $this->artisan('orders:expire-bank-transfers')->expectsOutput('Expired bank transfers: 0')->assertSuccessful();
         $this->assertSame(3, $variant->refresh()->stock);
         $this->assertSame('expired', $order->refresh()->payment_status);
+        $this->assertSame(10000, $card->refresh()->balance_minor);
+        $this->assertSame(1, DB::table('gift_card_movements')->where('order_id', $order->id)->where('kind', 'released')->count());
     }
 
     public function test_partial_returns_separate_customer_request_restock_and_finance_recording(): void
@@ -664,6 +672,53 @@ class CheckoutTest extends TestCase
         $this->put(route('admin.orders.transition', $order), ['action' => 'cancel'])->assertSessionHasNoErrors();
         $this->actingAs($other)->post(route('cart.coupon.apply'), ['code' => $fixed->code])->assertSessionHasNoErrors();
         $this->post(route('cart.coupon.apply'), ['code' => $shipping->code])->assertSessionHasNoErrors();
+    }
+
+    public function test_gift_card_ledger_tracks_partial_spending_and_idempotent_cancellation(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $staff = $this->staff('finance');
+        $ledger = app(GiftCardLedger::class);
+        ['card' => $card, 'code' => $code] = $ledger->issue($staff, 10000, now()->addHour());
+        $this->assertMatchesRegularExpression('/^HC-[A-F0-9]{48}$/D', $code);
+        $this->assertSame($card->id, $ledger->findByCode(strtolower($code))?->id);
+        $this->assertNull($ledger->findByCode('INVALID'));
+        $this->assertStringNotContainsString($code, $card->toJson());
+        $this->assertDatabaseHas('gift_card_movements', ['kind' => 'issued', 'delta_minor' => 10000, 'actor_id' => $staff->id]);
+
+        $this->actingAs(User::factory()->create())->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $first = Order::query()->sole();
+        $ledger->spend($card, $first, 6000);
+        $ledger->spend($card, $first, 6000);
+        $this->assertSame(4000, $card->refresh()->balance_minor);
+        $ledger->releaseCancelled($first);
+        $this->assertSame(4000, $card->refresh()->balance_minor);
+
+        $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $second = Order::query()->whereKeyNot($first->id)->sole();
+        try {
+            $ledger->spend($card, $second, 4001);
+            $this->fail('Gift card overspending should be rejected.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('gift_card', $error->errors());
+        }
+        $this->assertDatabaseCount('gift_card_movements', 2);
+
+        $this->staff('orders');
+        $this->put(route('admin.orders.transition', $first), ['action' => 'cancel'])->assertSessionHasNoErrors();
+        $this->assertSame(10000, $card->refresh()->balance_minor);
+        $ledger->releaseCancelled($first);
+        $this->assertSame(10000, $card->refresh()->balance_minor);
+        $this->assertDatabaseHas('gift_card_movements', ['kind' => 'released', 'delta_minor' => 6000, 'order_id' => $first->id]);
+        $this->assertDatabaseCount('gift_card_movements', 3);
+
+        $this->travel(2)->hours();
+        $this->assertSame(0, $ledger->available($card->refresh()));
+        $this->expectException(ValidationException::class);
+        $ledger->spend($card, $second, 1);
     }
 
     private function configureStore(): void
