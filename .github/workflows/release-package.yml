@@ -10,12 +10,6 @@ on:
   workflow_dispatch:
     inputs:
       version:
-  pull_request:
-    paths:
-      - '.github/workflows/release-package.yml'
-      - 'scripts/build-release.sh'
-      - 'install.sh'
-      - 'package-lock.json'
         description: 'Paket sürümü (ör. v0.1.0-rc.1)'
         required: true
         type: string
