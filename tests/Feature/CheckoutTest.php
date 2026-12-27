@@ -8,11 +8,13 @@ use App\Domain\Catalog\Variant;
 use App\Domain\Customers\CustomerGroup;
 use App\Domain\Orders\Order;
 use App\Domain\Promotions\Coupon;
+use App\Domain\Promotions\CouponBatch;
 use App\Domain\Store\StoreSettings;
 use App\Http\Middleware\RequireStaffTwoFactor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
@@ -494,6 +496,65 @@ class CheckoutTest extends TestCase
         $this->actingAs($staff)->post($addMember, ['email' => $buyer->email])->assertSessionHasNoErrors();
         $this->actingAs($buyer)->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
         $this->assertSame(1500, Order::query()->sole()->discount_minor);
+    }
+
+    public function test_coupon_batch_exports_distinct_single_use_codes_and_replays_safely(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $template = Coupon::query()->create([
+            'code' => 'TEMPLATE', 'kind' => 'percent', 'value' => 15, 'enabled' => true,
+            'limit_total' => 6, 'minimum_minor' => 10000,
+            'product_rules' => ['include_skus' => [$variant->id]],
+        ]);
+        $batchId = (string) Str::uuid();
+        $makeBatch = route('admin.coupons.batches.store', $template);
+        $export = route('admin.coupons.batches.export', $batchId);
+
+        $this->staff('catalog');
+        $this->post($makeBatch, ['operation_id' => $batchId, 'quantity' => 3])->assertForbidden();
+        $this->staff('marketing');
+        $this->get(route('admin.coupons.edit', $template))->assertOk()->assertSee('Toplu kupon üret');
+        $this->post($makeBatch, ['operation_id' => $batchId, 'quantity' => 101])->assertSessionHasErrors('quantity');
+        $payload = ['operation_id' => $batchId, 'quantity' => 3];
+        $this->post($makeBatch, $payload)->assertRedirect(route('admin.coupons.batches'))->assertSessionHasNoErrors();
+        $this->post($makeBatch, $payload)->assertSessionHasNoErrors();
+        $this->post($makeBatch, ['quantity' => 4] + $payload)->assertSessionHasErrors('quantity');
+        $this->assertDatabaseCount('coupon_batches', 1);
+        $this->assertDatabaseCount('coupons', 4);
+        $this->assertSame(1, DB::table('audit_logs')->where('event', 'coupon_batch.created')->count());
+        $this->assertSame(6, $template->refresh()->limit_total);
+
+        $batch = CouponBatch::query()->sole();
+        $codes = $batch->coupons()->orderBy('id')->get();
+        foreach ($codes as $generated) {
+            $this->assertMatchesRegularExpression('/^K[A-F0-9]{24}$/D', $generated->code);
+            $this->assertSame(1, $generated->limit_total);
+            $this->assertSame($template->product_rules, $generated->product_rules);
+        }
+        $this->assertCount(3, $codes->pluck('code')->unique());
+        $first = $codes->firstOrFail();
+        $this->put(route('admin.coupons.update', $first), [
+            'code' => $first->code, 'kind' => 'percent', 'percent' => 15, 'enabled' => 1, 'limit_total' => 2,
+        ])->assertSessionHasErrors('code');
+        $this->assertSame(1, $first->refresh()->limit_total);
+
+        $this->get(route('admin.coupons.batches'))->assertOk()->assertSee('3 kod');
+        $this->withSession(['auth.password_confirmed_at' => 0])->get($export)->assertRedirect(route('password.confirm'));
+        $csv = $this->withSession(['auth.password_confirmed_at' => time()])->get($export)
+            ->assertOk()->assertDownload('kuponlar-'.$batchId.'.csv')->streamedContent();
+        $this->assertSame(['"Kupon kodu"', ...$codes->pluck('code')->all()], explode("\n", trim($csv)));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'coupon_batch.exported']);
+        $this->staff('catalog');
+        $this->get($export)->assertForbidden();
+
+        $this->actingAs(User::factory()->create())->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $first->code])->assertSessionHasNoErrors();
+        $this->post(route('checkout.store'), $this->delivery($this->quoteKey()))->assertSessionHasNoErrors();
+        $this->assertSame(2250, Order::query()->sole()->discount_minor);
+        $this->actingAs(User::factory()->create())->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $first->code])->assertSessionHasErrors('coupon');
+        $this->post(route('cart.coupon.apply'), ['code' => $codes[1]->code])->assertSessionHasNoErrors();
     }
 
     private function configureStore(): void

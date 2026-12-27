@@ -3,7 +3,7 @@
     @if ($coupon->exists)
         @method('PUT')
     @endif
-    <x-field name="code" label="Kupon kodu" :value="$coupon->code" maxlength="32" />
+    <x-field name="code" label="Kupon kodu" :value="$coupon->code" :readonly="$coupon->coupon_batch_id !== null" maxlength="32" />
     <div class="grid gap-1">
         <label for="kind" class="font-semibold">İndirim türü</label>
         <select id="kind" name="kind" class="rounded-lg border border-stone-300 px-3 py-2">
@@ -19,7 +19,7 @@
     <x-field name="maximum" label="En yüksek sepet tutarı (₺)" inputmode="decimal" :value="$coupon->maximum_minor === null ? null : \App\Domain\Catalog\Money::decimal($coupon->maximum_minor)" />
     <x-field name="minimum_quantity" label="En az uygun ürün adedi" type="number" min="1" max="9999" :value="$coupon->minimum_quantity" />
     <x-field name="maximum_discount" label="Ürün indirimi üst sınırı (₺)" inputmode="decimal" :value="$coupon->maximum_discount_minor === null ? null : \App\Domain\Catalog\Money::decimal($coupon->maximum_discount_minor)" />
-    <x-field name="limit_total" label="Toplam kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_total" />
+    <x-field name="limit_total" label="Toplam kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_total" :readonly="$coupon->coupon_batch_id !== null" />
     <x-field name="limit_per_customer" label="Hesap başına kullanım sınırı" type="number" min="1" max="100000" :value="$coupon->limit_per_customer" />
     <x-field name="customer_email" label="Belirli müşterinin kayıtlı e-postası" type="email" :value="$customerEmail ?? null" />
     <div class="grid gap-1">

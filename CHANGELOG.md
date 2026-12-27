@@ -23,3 +23,4 @@
 - Kuponlar için SKU ve kategori kapsamı, asgari uygun ürün adedi ve üst sepet tutarı.
 - Üye hesaplarına özel ilk sipariş kuponu.
 - Yönetilebilir müşteri grupları ve grup üyeliğine bağlı kuponlar.
+- Toplu tek kullanımlık kupon üretimi ve yetkili CSV indirme.

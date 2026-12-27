@@ -1,6 +1,7 @@
 <x-layout title="Kuponlar">
     <x-admin-nav />
     <h1 class="mb-5 text-3xl font-extrabold tracking-tight">Kuponlar</h1>
+    <a class="store-header-link mb-4 inline-block" href="{{ route('admin.coupons.batches') }}">Toplu üretilen kuponlar</a>
     <form method="get" action="{{ route('admin.coupons') }}" class="mb-4 flex flex-wrap items-end gap-3">
         <x-field name="code" label="Koda göre ara" :value="$code" maxlength="32" />
         <x-submit>Ara</x-submit>

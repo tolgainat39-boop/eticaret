@@ -88,7 +88,7 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 
 - **C / 03, 05.3, 14:** Yönetimden sabit tutar, yüzde ve ücretsiz kargo kuponu oluşturulabilir ve durdurulabilir. Elle veya rastgele kod, başlangıç/bitiş, sepet alt sınırı, indirim üst sınırı, toplam ve hesap başına kullanım sınırı ve müşteri ataması hazır.
 - Sepette bir kupon uygulanır. Son tutar sipariş sırasında tekrar hesaplanır. Kupon kullanımı açık siparişte rezerve edilir, iptalde veya vadesi geçen havalede yeniden kullanılabilir. Tam ve kısmi iadede kullanım hakkı korunur ve ürün iadesi indirim sonrası bedeli kullanır.
-- **Açık:** Birleşik kuponlar, toplu üretim, hediye kartı, kampanya ve otomasyon entegrasyonu.
+- **Açık:** Birleşik kuponlar, hediye kartı, kampanya ve otomasyon entegrasyonu.
 - **Doğrulama:** SQLite ve MySQL 8.4'te ayrı ayrı 31 test ve 522 doğrulama. MySQL'de iki eşzamanlı sipariş aynı son kupon hakkı için çalıştırıldı. Tek sipariş ve tek stok düşümü doğrulandı. Mobil Chromium'da sepet, ödeme özeti ve sipariş fişi aynı indirimli tutarı gösterdi.
 
 ### Kupon ürün kapsamı ve sepet sınırları
@@ -108,3 +108,9 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - Kupon bir müşteri grubuyla sınırlandırılabilir. Sepet ve sipariş güncel üyeliği denetler. Üyelik kaldırıldığında açık ödeme özeti grup indirimini kullanamaz.
 - **Açık:** Kural tabanlı segmentler ve grubun otomasyon, raporlama ve kampanya modüllerine bağlanması.
 - **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 34 test ve 635 doğrulamayla geçti. Yeni HTTP sınaması grup oluşturma ve düzenleme, yetki, üye ekleme ve çıkarma, tekrarsız üyelik, denetim izi ve ödeme anında üyelik kontrolünü doğruladı. Pint, Larastan ve `npm run build` geçti.
+
+### Toplu kupon üretimi ve CSV
+
+- **C / 05.3, 14:** Yetkili ekip, etkin ve süresi dolmamış bir kupondan işlem başına 1–100 kod üretebilir. Kodlar şablon koşullarını kopyalar, güvenli rastgele üretilir ve toplam kullanım sınırı birdir. Grup ve kodlar tek işlemde kaydedilir. Aynı formun tekrar gönderilmesi ek kod üretmez.
+- Toplu kodlar parola onaylı CSV indirmeyle alınabilir. Üretim ve indirme denetim kaydına yazılır. Kod ve tek kullanım sınırı sonradan değiştirilemez. İptal ve iade kuralları mevcut kupon davranışını izler.
+- **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 35 test ve 682 doğrulamayla geçti. Yeni HTTP sınaması grup üretimini, tekrar gönderimi, kod biçimini, değişmez kullanım sınırını, CSV içeriğini, parola onayı ve erişim kontrolünü, sipariş sonrası yeniden kullanımın reddini doğruladı. Pint, Larastan ve `npm run build` geçti.

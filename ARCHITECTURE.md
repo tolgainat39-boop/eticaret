@@ -63,3 +63,5 @@ Kupon kapsamı SKU girişlerini kalıcı varyasyon kimliklerine bağlar. Kategor
 İlk sipariş kuralı, üyenin iptal edilmemiş tüm siparişlerini kapsar. Üye sepeti işlemi kullanıcı satırını kilitler. Sipariş yazılmadan önce kupon kilidi altında güncel sipariş geçmişi okunur.
 
 Müşteri grubu üyeliği kullanıcı rollerinden bağımsızdır. Kupon bir gruba bağlanabilir. Sepet ve sipariş, grubun güncel üyeliğini ve hesabın müşteri rolünü doğrular. Üyelik değişiklikleri ödeme akışıyla aynı kullanıcı satırı kilidini kullanır.
+
+Toplu üretim, şablon kuponun güncel koşullarını yeni kupon kayıtlarına kopyalar. Üretim işleminin benzersiz kimliği tekrar gönderilen formu tanır. Kodların kullanım sınırı kupon satırı üzerinden denetlenir. CSV yalnızca değiştirilemeyen, sistemde üretilmiş kodları içerir.

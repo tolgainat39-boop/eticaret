@@ -5,6 +5,7 @@ use App\Http\Controllers\CatalogAdminController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponAdminController;
+use App\Http\Controllers\CouponBatchController;
 use App\Http\Controllers\CustomerGroupController;
 use App\Http\Controllers\OrderAdminController;
 use App\Http\Controllers\OrderReturnAdminController;
@@ -91,6 +92,11 @@ Route::middleware(['auth', 'auth.session', 'verified', RequireStaffTwoFactor::cl
     });
     Route::middleware('can:manage-coupons')->prefix('coupons')->group(function () {
         Route::get('/', [CouponAdminController::class, 'index'])->name('admin.coupons');
+        Route::get('/batches', [CouponBatchController::class, 'index'])->name('admin.coupons.batches');
+        Route::get('/batches/{batch}/csv', [CouponBatchController::class, 'export'])->whereUuid('batch')
+            ->middleware(['password.confirm', 'throttle:10,1'])->name('admin.coupons.batches.export');
+        Route::post('/{coupon}/batches', [CouponBatchController::class, 'store'])
+            ->middleware('throttle:10,1')->name('admin.coupons.batches.store');
         Route::get('/{coupon}', [CouponAdminController::class, 'edit'])->name('admin.coupons.edit');
         Route::post('/', [CouponAdminController::class, 'save'])->name('admin.coupons.store');
         Route::put('/{coupon}', [CouponAdminController::class, 'save'])->name('admin.coupons.update');

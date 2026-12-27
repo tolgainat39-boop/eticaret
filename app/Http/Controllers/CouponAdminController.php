@@ -94,6 +94,11 @@ class CouponAdminController extends Controller
         try {
             $saved = DB::transaction(function () use ($coupon, $data, $value, $request, $rules, $minimum, $maximum) {
                 $target = $coupon === null ? new Coupon : Coupon::query()->lockForUpdate()->findOrFail($coupon->id);
+                if ($target->coupon_batch_id !== null
+                    && (($data['code'] ?? $target->code) !== $target->code || (int) ($data['limit_total'] ?? 1) !== 1)) {
+                    throw ValidationException::withMessages(['code' => 'Toplu üretilen kuponun kodu ve tek kullanım sınırı değiştirilemez.']);
+                }
+
                 $target->fill([
                     'code' => $data['code'] ?? $target->code ?? Str::upper(Str::random(16)),
                     'kind' => $data['kind'], 'value' => $value,
@@ -101,7 +106,7 @@ class CouponAdminController extends Controller
                     'minimum_quantity' => $data['minimum_quantity'] ?? null,
                     'product_rules' => array_filter($rules) ?: null,
                     'maximum_discount_minor' => isset($data['maximum_discount']) ? Money::fromDecimal($data['maximum_discount']) : null,
-                    'limit_total' => $data['limit_total'] ?? null, 'limit_per_customer' => $data['limit_per_customer'] ?? null,
+                    'limit_total' => $target->coupon_batch_id !== null ? 1 : ($data['limit_total'] ?? null), 'limit_per_customer' => $data['limit_per_customer'] ?? null,
                     'customer_id' => isset($data['customer_email']) ? User::query()->where('email', $data['customer_email'])->firstOrFail()->id : null,
                     'starts_at' => isset($data['starts_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['starts_at'], 'Europe/Istanbul')?->utc() : null,
                     'ends_at' => isset($data['ends_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['ends_at'], 'Europe/Istanbul')?->utc() : null,
