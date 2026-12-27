@@ -60,14 +60,25 @@
             </ul>
             <aside class="store-card rounded-[1.5rem] border bg-white p-5 sm:p-6 lg:sticky lg:top-5" aria-labelledby="cart-summary">
                 <h2 id="cart-summary" class="text-xl font-extrabold tracking-tight">Sipariş özeti</h2>
-                @if ($hasCoupon)
+                @if ($invalidCoupon)
+                    <p class="mt-4 text-sm text-red-700">Kuponlar bu sepette uygulanamıyor. Geçersiz kodu kaldırıp tekrar deneyin.</p>
+                @endif
+                @foreach ($couponCodes as $id => $code)
                     <form method="post" action="{{ route('cart.coupon.remove') }}" class="mt-4 flex flex-wrap items-center justify-between gap-2">
                         @csrf
                         @method('DELETE')
-                        <span class="text-sm font-semibold">{{ $invalidCoupon ? 'Kupon artık bu sepete uygulanamıyor.' : 'Kupon: '.$couponCode }}</span>
-                        <button class="store-header-link" type="submit">Kuponu kaldır</button>
+                        <input type="hidden" name="coupon_id" value="{{ $id }}">
+                        <span class="text-sm font-semibold">Kupon: {{ $code }}</span>
+                        <button class="store-header-link" aria-label="{{ $code }} kuponunu kaldır" type="submit">Kaldır</button>
                     </form>
-                @else
+                @endforeach
+                @if ($invalidCoupon)
+                    <form method="post" action="{{ route('cart.coupon.remove') }}" class="mt-3">
+                        @csrf
+                        @method('DELETE')
+                        <button class="store-header-link" type="submit">Tüm kuponları kaldır</button>
+                    </form>
+                @elseif (count($couponCodes) < \App\Domain\Promotions\ApplyCoupon::MAX_CODES)
                     <form method="post" action="{{ route('cart.coupon.apply') }}" class="mt-4 flex flex-wrap items-end gap-2">
                         @csrf
                         <x-field name="code" label="Kupon kodu" maxlength="32" required />

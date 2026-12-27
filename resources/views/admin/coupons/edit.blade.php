@@ -22,7 +22,7 @@
         @forelse ($usage as $order)
             <li class="flex flex-wrap justify-between gap-3 p-4">
                 <span>{{ $order->id }}</span>
-                <span>{{ $order::STATUSES[$order->status] }} · {{ \App\Domain\Catalog\Money::formatTry($order->discount_minor) }} ürün indirimi</span>
+                <span>{{ $order::STATUSES[$order->status] }} · {{ \App\Domain\Catalog\Money::formatTry($order->coupon_savings) }} indirim</span>
             </li>
         @empty
             <li class="p-4">Bu kupon henüz kullanılmadı.</li>

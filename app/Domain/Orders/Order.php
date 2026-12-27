@@ -4,11 +4,14 @@ namespace App\Domain\Orders;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /** @property Carbon|null $payment_expires_at */
 #[Fillable(['user_id', 'checkout_key', 'delivery', 'policies', 'coupon_id', 'coupon_code', 'discount_minor', 'subtotal_minor', 'shipping_minor', 'total_minor', 'payment_method', 'payment_details', 'payment_expires_at'])]
@@ -27,6 +30,23 @@ class Order extends Model
     protected function casts(): array
     {
         return ['delivery' => 'encrypted:array', 'policies' => 'array', 'payment_details' => 'encrypted:array', 'payment_expires_at' => 'datetime', 'paid_at' => 'datetime'];
+    }
+
+    /** @return Builder<self> */
+    public static function usingCoupon(int $couponId, bool $lock = false): Builder
+    {
+        return self::query()->where(fn (Builder $orders) => $orders
+            ->where('orders.coupon_id', $couponId)
+            ->orWhereExists(DB::table('order_coupons')->select('order_id')->where('coupon_id', $couponId)
+                ->whereColumn('order_id', 'orders.id')->when($lock, fn ($query) => $query->lockForUpdate())));
+    }
+
+    /** @return Collection<int, string> */
+    public function couponCodes(): Collection
+    {
+        $codes = DB::table('order_coupons')->where('order_id', $this->id)->orderBy('position')->pluck('code');
+
+        return $codes->isEmpty() && $this->coupon_code !== null ? collect([$this->coupon_code]) : $codes;
     }
 
     public function paymentLabel(): string

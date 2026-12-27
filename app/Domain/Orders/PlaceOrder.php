@@ -16,7 +16,7 @@ class PlaceOrder
     public function __construct(private ApplyCoupon $coupons) {}
 
     /**
-     * @return array{lines: list<array{variant_id: int, name: string, option_name: string, sku: string, quantity: int, unit_price_minor: int, discount_minor: int}>, coupon_id: int|null, coupon_code: string|null, discount: int, policies: array<string, string>, methods: array<string, string>, subtotal: int, shipping: int, total: int}
+     * @return array{lines: list<array{variant_id: int, name: string, option_name: string, sku: string, quantity: int, unit_price_minor: int, discount_minor: int}>, coupon_id: int|null, coupon_code: string|null, coupons: list<array{coupon_id: int, code: string, product_discount: int, shipping_discount: int}>, discount: int, policies: array<string, string>, methods: array<string, string>, subtotal: int, shipping: int, total: int}
      */
     public function quote(?Cart $cart, StoreSettings $store, bool $lock = false): array
     {
@@ -58,7 +58,7 @@ class PlaceOrder
             throw ValidationException::withMessages(['checkout' => 'Sipariş için sepetinize ürün ekleyin.']);
         }
 
-        $price = $this->coupons->price($cart->coupon_id, $cart->user_id, $subtotal, $store->shippingForSubtotal($subtotal), $lock, $couponLines);
+        $price = $this->coupons->price($cart->couponIds(), $cart->user_id, $subtotal, $store->shippingForSubtotal($subtotal), $lock, $couponLines);
         $shipping = $price['shipping'];
         $total = $subtotal - $price['discount'] + $shipping;
         if ($total === 0) {
@@ -68,18 +68,10 @@ class PlaceOrder
             throw ValidationException::withMessages(['checkout' => 'Sıfır tutarlı sipariş için bu ödeme yöntemi kullanılamıyor.']);
         }
 
-        $eligible = $price['eligible'];
-        unset($price['eligible']);
-        $eligibleSubtotal = array_sum($eligible);
-        $cumulative = 0;
-        $allocated = 0;
         foreach ($lines as &$line) {
-            $cumulative += $eligible[$line['variant_id']] ?? 0;
-            $throughLine = $this->coupons->portion($price['discount'], $cumulative, $eligibleSubtotal ?: 1);
-            $line['discount_minor'] = $throughLine - $allocated;
-            $allocated = $throughLine;
+            $line['discount_minor'] = $price['line_discounts'][$line['variant_id']] ?? 0;
         }
-        unset($line);
+        unset($line, $price['line_discounts']);
         $policies = [];
         foreach (StoreSettings::POLICIES as $key => $policy) {
             $policies[$key] = (string) $store->getAttribute($policy['field']);
@@ -125,9 +117,17 @@ class PlaceOrder
             ]);
         }
 
+        if ($quote['coupons'] !== []) {
+            $applied = [];
+            foreach ($quote['coupons'] as $position => $coupon) {
+                $applied[] = ['order_id' => $order->id, 'position' => $position] + $coupon;
+            }
+            DB::table('order_coupons')->insert($applied);
+        }
+
         $order->items()->createMany($quote['lines']);
         $cart?->items()->delete();
-        $cart?->update(['coupon_id' => null]);
+        $cart?->setCoupons([]);
 
         return $order;
     }

@@ -608,6 +608,64 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseCount('orders', 1);
     }
 
+    public function test_combined_coupons_apply_in_order_and_record_each_use(): void
+    {
+        $this->configureStore();
+        $variant = $this->variant();
+        $this->staff('marketing');
+        $this->post(route('admin.coupons.store'), [
+            'code' => 'STACK10', 'kind' => 'percent', 'percent' => 10, 'enabled' => 1, 'combinable' => 1,
+        ])->assertSessionHasNoErrors();
+        $percent = Coupon::query()->sole();
+        $this->assertTrue($percent->combinable);
+        $fixed = Coupon::query()->create(['code' => 'STACK5', 'kind' => 'fixed', 'value' => 500, 'enabled' => true, 'combinable' => true, 'limit_total' => 1]);
+        $shipping = Coupon::query()->create(['code' => 'STACKSHIP', 'kind' => 'shipping', 'value' => 0, 'enabled' => true, 'combinable' => true, 'limit_total' => 1]);
+        $secondShipping = Coupon::query()->create(['code' => 'SHIP2', 'kind' => 'shipping', 'value' => 0, 'enabled' => true, 'combinable' => true]);
+        $exclusive = Coupon::query()->create(['code' => 'EXCLUSIVE', 'kind' => 'percent', 'value' => 25, 'enabled' => true]);
+
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        foreach ([$percent, $fixed, $shipping] as $coupon) {
+            $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasNoErrors();
+        }
+        foreach ([$secondShipping, $exclusive] as $coupon) {
+            $this->post(route('cart.coupon.apply'), ['code' => $coupon->code])->assertSessionHasErrors('coupon');
+        }
+        $this->post(route('cart.coupon.apply'), ['code' => $fixed->code])->assertSessionHasNoErrors();
+        $this->get(route('cart.show'))->assertOk()->assertSee('130,00 ₺')->assertSee('STACKSHIP');
+        $key = $this->quoteKey();
+
+        $this->delete(route('cart.coupon.remove'), ['coupon_id' => $percent->id])->assertSessionHasNoErrors();
+        $this->get(route('cart.show'))->assertOk()->assertSee('145,00 ₺')->assertDontSee('STACK10');
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasErrors('checkout');
+        $this->post(route('cart.coupon.apply'), ['code' => $percent->code])->assertSessionHasNoErrors();
+        $this->get(route('cart.show'))->assertOk()->assertSee('130,50 ₺');
+
+        $key = $this->quoteKey();
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasNoErrors();
+        $order = Order::query()->sole();
+        $this->assertSame(13050, $order->total_minor);
+        $this->assertSame(1950, $order->discount_minor);
+        $this->assertSame(13050, $order->items()->sole()->refundMerchandise(1));
+        $this->assertDatabaseCount('order_coupons', 3);
+        $this->assertDatabaseHas('order_coupons', ['order_id' => $order->id, 'coupon_id' => $shipping->id, 'shipping_discount' => 5000]);
+        $this->assertDatabaseHas('order_coupons', ['order_id' => $order->id, 'coupon_id' => $percent->id, 'product_discount' => 1450]);
+        $this->get(route('checkout.receipt', $order))->assertOk()->assertSee('STACK10')->assertSee('STACKSHIP');
+        $this->post(route('checkout.store'), $this->delivery($key))->assertRedirect(route('checkout.receipt', $order));
+        $this->assertDatabaseCount('order_coupons', 3);
+        $this->staff('marketing');
+        $this->get(route('admin.coupons.edit', $shipping))->assertOk()->assertSee($order->id)->assertSee('50,00 ₺');
+
+        $other = User::factory()->create();
+        $this->actingAs($other)->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => $fixed->code])->assertSessionHasErrors('coupon');
+        $this->post(route('cart.coupon.apply'), ['code' => $shipping->code])->assertSessionHasErrors('coupon');
+        $this->staff('orders');
+        $this->put(route('admin.orders.transition', $order), ['action' => 'cancel'])->assertSessionHasNoErrors();
+        $this->actingAs($other)->post(route('cart.coupon.apply'), ['code' => $fixed->code])->assertSessionHasNoErrors();
+        $this->post(route('cart.coupon.apply'), ['code' => $shipping->code])->assertSessionHasNoErrors();
+    }
+
     private function configureStore(): void
     {
         StoreSettings::current()->forceFill([

@@ -37,10 +37,10 @@
             </ul>
             <dl class="my-4 grid grid-cols-2 gap-y-2 border-y border-stone-200 py-3">
                 <dt>Ürünler</dt><dd class="text-right">{{ \App\Domain\Catalog\Money::formatTry($quote['subtotal']) }}</dd>
-                @if ($quote['coupon_code'])
-                    <dt>Kupon {{ $quote['coupon_code'] }}</dt><dd class="text-right">−{{ \App\Domain\Catalog\Money::formatTry($quote['discount']) }}</dd>
-                @endif
-                <dt>Kargo</dt><dd class="text-right">{{ \App\Domain\Catalog\Money::formatTry($quote['shipping']) }}</dd>
+                @foreach ($quote['coupons'] as $appliedCoupon)
+                    <dt>Kupon {{ $appliedCoupon['code'] }}</dt><dd class="text-right">−{{ \App\Domain\Catalog\Money::formatTry($appliedCoupon['product_discount'] + $appliedCoupon['shipping_discount']) }}</dd>
+                @endforeach
+                <dt>Kargo</dt><dd class="text-right">{{ \App\Domain\Catalog\Money::formatTry($quote['shipping'] + array_sum(array_column($quote['coupons'], 'shipping_discount'))) }}</dd>
                 <dt class="font-bold">Toplam</dt><dd class="text-right font-bold">{{ \App\Domain\Catalog\Money::formatTry($quote['total']) }}</dd>
             </dl>
             <div class="mb-4 flex flex-wrap gap-2 text-sm">

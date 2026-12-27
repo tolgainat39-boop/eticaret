@@ -26,19 +26,21 @@ class CartController extends Controller
                 && $summary['lines'] !== []
                 && ! in_array(false, array_column($summary['lines'], 'available'), true);
             $baseShipping = $store->shippingForSubtotal($summary['total']);
+            $ids = $cart?->couponIds() ?? [];
             $invalidCoupon = false;
             try {
-                $price = $coupons->price($cart?->coupon_id, $user?->id, $summary['total'], $baseShipping, lines: $summary['couponLines']);
+                $price = $coupons->price($ids, $user?->id, $summary['total'], $baseShipping, lines: $summary['couponLines']);
             } catch (ValidationException) {
-                $price = $coupons->price(null, $user?->id, $summary['total'], $baseShipping);
+                $price = $coupons->price([], $user?->id, $summary['total'], $baseShipping);
                 $invalidCoupon = true;
             }
 
             return $summary + [
                 'canCheckout' => $canCheckout && ! $invalidCoupon,
                 'shipping' => $canCheckout ? $price['shipping'] : null,
-                'discount' => $price['discount'], 'couponCode' => $price['coupon_code'],
-                'invalidCoupon' => $invalidCoupon, 'hasCoupon' => $cart?->coupon_id !== null,
+                'discount' => $price['discount'],
+                'couponCodes' => $invalidCoupon ? Coupon::query()->whereKey($ids)->pluck('code', 'id')->all() : array_column($price['coupons'], 'code', 'coupon_id'),
+                'invalidCoupon' => $invalidCoupon,
             ];
         });
 
@@ -56,8 +58,9 @@ class CartController extends Controller
                     throw ValidationException::withMessages(['coupon' => 'Kupon bu sepet için geçerli değil.']);
                 }
                 $summary = $service->summary($cart);
-                $coupons->price($coupon->id, $user?->id, $summary['total'], 0, lines: $summary['couponLines']);
-                $cart->update(['coupon_id' => $coupon->id]);
+                $ids = array_values(array_unique([...$cart->couponIds(), $coupon->id]));
+                $coupons->price($ids, $user?->id, $summary['total'], 0, lines: $summary['couponLines']);
+                $cart->setCoupons($ids);
             });
         } catch (ValidationException $error) {
             return to_route('cart.show')->withErrors($error->errors());
@@ -68,8 +71,10 @@ class CartController extends Controller
 
     public function removeCoupon(Request $request, ManageCart $service): RedirectResponse
     {
-        $service->withCart($this->customer($request), $request->session(), false,
-            fn (?Cart $cart) => $cart?->update(['coupon_id' => null]));
+        $data = $request->validate(['coupon_id' => ['sometimes', 'required', 'integer', 'min:1']]);
+        $service->withCart($this->customer($request), $request->session(), false, function (?Cart $cart) use ($data) {
+            $cart?->setCoupons(isset($data['coupon_id']) ? array_values(array_diff($cart->couponIds(), [(int) $data['coupon_id']])) : []);
+        });
 
         return to_route('cart.show')->with('notice', 'Kupon kaldırıldı.');
     }

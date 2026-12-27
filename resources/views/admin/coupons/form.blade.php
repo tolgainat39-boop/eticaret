@@ -40,6 +40,11 @@
         <input type="checkbox" name="first_purchase_only" value="1" @checked(old('first_purchase_only', $coupon->first_purchase_only ?? false)) aria-describedby="first-purchase-help"> Yalnızca ilk sipariş
     </label>
     <p id="first-purchase-help" class="text-sm text-stone-600 sm:col-span-2">Giriş gerekir. İptal edilmemiş bir siparişi olan hesap bu kuponu kullanamaz.</p>
+    <label class="flex items-center gap-2 sm:col-span-2">
+        <input type="hidden" name="combinable" value="0">
+        <input type="checkbox" name="combinable" value="1" @checked(old('combinable', $coupon->combinable ?? false)) aria-describedby="combine-help"> Başka kuponlarla birlikte kullanılabilir
+    </label>
+    <p id="combine-help" class="text-sm text-stone-600 sm:col-span-2">Birlikte kullanılacak her kupon için bu ayar açık olmalıdır. Sepette en fazla beş kod ve bir kargo kuponu kullanılabilir. Ürün indirimleri girilme sırasıyla kalan tutara uygulanır.</p>
     <fieldset class="grid gap-3 rounded-lg border p-3 sm:col-span-2 sm:grid-cols-2" aria-describedby="coupon-scope-help">
         <legend class="px-1 font-semibold">Ürün kapsamı</legend>
         <p id="coupon-scope-help" class="text-sm text-stone-600 sm:col-span-2">SKU kodlarını virgül veya yeni satırla ayırın. Dahil listeleri boşsa tüm ürünler uygundur. Doluysa SKU veya kategori eşleşmesi yeterlidir. Hariç kuralları önceliklidir. Kategoriler alt kategorilerini de kapsar.</p>

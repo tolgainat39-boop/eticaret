@@ -90,7 +90,10 @@ class CouponAdminController extends Controller
 
     public function edit(Coupon $coupon): View
     {
-        $usage = Order::query()->where('coupon_id', $coupon->id)->latest('id')->paginate(20);
+        $usage = Order::usingCoupon($coupon->id)
+            ->leftJoin('order_coupons as applied', fn ($join) => $join->on('applied.order_id', '=', 'orders.id')->where('applied.coupon_id', $coupon->id))
+            ->select('orders.*')->selectRaw('COALESCE(applied.product_discount + applied.shipping_discount, orders.discount_minor) as coupon_savings')
+            ->latest('orders.id')->paginate(20);
 
         return view('admin.coupons.edit', compact('coupon', 'usage') + ['customerEmail' => $coupon->customer_id === null ? null : User::query()->find($coupon->customer_id)?->email] + $this->formOptions($coupon));
     }
@@ -122,6 +125,7 @@ class CouponAdminController extends Controller
             'ends_at' => ['nullable', 'date_format:Y-m-d\TH:i', Rule::when($request->filled('starts_at'), 'after:starts_at')],
             'enabled' => ['required', 'boolean'],
             'first_purchase_only' => ['sometimes', 'required', 'boolean'],
+            'combinable' => ['sometimes', 'required', 'boolean'],
         ]);
         $value = match ($data['kind']) {
             'fixed' => Money::fromDecimal($data['fixed_value']),
@@ -166,6 +170,7 @@ class CouponAdminController extends Controller
                     'ends_at' => isset($data['ends_at']) ? Carbon::createFromFormat('Y-m-d\TH:i', $data['ends_at'], 'Europe/Istanbul')?->utc() : null,
                     'enabled' => (bool) $data['enabled'],
                     'customer_group_id' => array_key_exists('customer_group_id', $data) ? $data['customer_group_id'] : $target->customer_group_id,
+                    'combinable' => (bool) ($data['combinable'] ?? $target->combinable),
                     'first_purchase_only' => (bool) ($data['first_purchase_only'] ?? $target->first_purchase_only),
                 ])->saveOrFail();
                 DB::table('audit_logs')->insert([

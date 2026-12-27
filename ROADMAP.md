@@ -88,7 +88,7 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 
 - **C / 03, 05.3, 14:** Yönetimden sabit tutar, yüzde ve ücretsiz kargo kuponu oluşturulabilir ve durdurulabilir. Elle veya rastgele kod, başlangıç/bitiş, sepet alt sınırı, indirim üst sınırı, toplam ve hesap başına kullanım sınırı ve müşteri ataması hazır.
 - Sepette bir kupon uygulanır. Son tutar sipariş sırasında tekrar hesaplanır. Kupon kullanımı açık siparişte rezerve edilir, iptalde veya vadesi geçen havalede yeniden kullanılabilir. Tam ve kısmi iadede kullanım hakkı korunur ve ürün iadesi indirim sonrası bedeli kullanır.
-- **Açık:** Birleşik kuponlar, hediye kartı, kampanya ve otomasyon entegrasyonu.
+- **Açık:** Hediye kartı, kampanya ve otomasyon entegrasyonu.
 - **Doğrulama:** SQLite ve MySQL 8.4'te ayrı ayrı 31 test ve 522 doğrulama. MySQL'de iki eşzamanlı sipariş aynı son kupon hakkı için çalıştırıldı. Tek sipariş ve tek stok düşümü doğrulandı. Mobil Chromium'da sepet, ödeme özeti ve sipariş fişi aynı indirimli tutarı gösterdi.
 
 ### Kupon ürün kapsamı ve sepet sınırları
@@ -120,3 +120,10 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - **C / 05.3, 14:** Kupon listesi koda, türe ve yönetim durumuna göre filtrelenebilir. Yetkili ekip, seçilen kodları onay ekranında görüp birlikte durdurabilir.
 - Durdurma, etkilenen kupon kimlikleriyle denetim kaydına yazılır. Açık ödeme özeti durdurulmuş kuponu kullanamaz. Önceki siparişlerdeki kupon kodu ve indirim tutarı korunur.
 - **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 36 test ve 726 doğrulamayla geçti. HTTP sınaması filtreleri, yetkiyi, onaysız ve tekrar gönderimleri, eski ödeme özetini ve önceki sipariş kaydını denetledi. Chromium 390 pikselde giriş, filtre, seçim, onay, sonuç ve yatay taşma kontrolleri geçti. Pint, Larastan ve `npm run build` geçti.
+
+### Kupon birleştirme ve sipariş kullanımları
+
+- **C / 03, 05.3, 14:** Yönetimde birleştirme izni verilen kuponlarla sepete en fazla beş kod eklenebilir. Bir siparişte en fazla bir kargo kuponu kullanılabilir. Kuponlar tek tek çıkarılabilir. Eski kuponların birleştirme izni varsayılan olarak kapalıdır.
+- Alt ve üst sepet sınırları ilk ürün toplamına bakar. Ürün indirimleri girilme sırasıyla uygun kalemlerin kalan tutarına uygulanır. Kargo eşiği indirim öncesi ürün toplamına göre belirlenir. Kargo kuponunun kazancı ayrıca kaydedilir.
+- Siparişte her kod ve indirimi saklanır. Kuponların tüm kullanım sınırları sipariş sırasında tekrar denetlenir. İptal kullanım hakkını yeniden açar. Önceki tek kodlu siparişler kullanım geçmişinde korunur.
+- **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 37 test ve 777 doğrulamayla geçti. HTTP sınaması birlikte kullanım iznini, yinelenen kodu, ikinci kargo kuponunu, sıralı indirimi, kod çıkarmayı, eski ödeme özetini, fişi, kupon kullanım geçmişini ve iptal sonrası kullanımı doğruladı. Gerçek MySQL üzerinde iki işlem son ortak kupon hakkı için eşzamanlı çalıştırıldı. Tek sipariş, iki kupon kaydı ve tek stok düşümü doğrulandı. Pint, Larastan ve `npm run build` geçti.

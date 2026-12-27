@@ -48,7 +48,7 @@ class ManageCart
                     $item->saveOrFail();
                 }
                 if ($cart->coupon_id === null && $guest->coupon_id !== null) {
-                    $cart->update(['coupon_id' => $guest->coupon_id]);
+                    $cart->setCoupons($guest->couponIds());
                 }
                 $guest->delete();
             }

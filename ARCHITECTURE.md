@@ -65,3 +65,5 @@ Kupon kapsamı SKU girişlerini kalıcı varyasyon kimliklerine bağlar. Kategor
 Müşteri grubu üyeliği kullanıcı rollerinden bağımsızdır. Kupon bir gruba bağlanabilir. Sepet ve sipariş, grubun güncel üyeliğini ve hesabın müşteri rolünü doğrular. Üyelik değişiklikleri ödeme akışıyla aynı kullanıcı satırı kilidini kullanır.
 
 Toplu üretim, şablon kuponun güncel koşullarını yeni kupon kayıtlarına kopyalar. Üretim işleminin benzersiz kimliği tekrar gönderilen formu tanır. Kodların kullanım sınırı kupon satırı üzerinden denetlenir. CSV yalnızca değiştirilemeyen, sistemde üretilmiş kodları içerir.
+
+Birleşik kuponlarda kodlar kimlik sırasıyla kilitlenir, indirimler sepete giriş sırasıyla uygulanır. Her kodun ürün ve kargo indirimi siparişle aynı işlemde `order_coupons` tablosuna yazılır. Önceki siparişlerdeki tekil kupon alanı kullanım geçmişine dahildir. Kalem iadeleri birleşik ürün indirimi sonrası bedeli kullanır.
