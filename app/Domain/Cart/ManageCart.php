@@ -102,18 +102,26 @@ class ManageCart
         $cart->touch();
     }
 
-    /** @return array{lines: list<array{item: CartItem, available: bool, subtotal: int}>, total: int} */
+    /** @return array{couponLines: array<int, array{category_id: int, quantity: int, subtotal: int}>, lines: list<array{item: CartItem, available: bool, subtotal: int}>, total: int} */
     public function summary(?Cart $cart): array
     {
         $lines = [];
+        $couponLines = [];
         $total = 0;
         foreach ($cart?->items()->with('variant.product.coverImage')->orderBy('id')->get() ?? [] as $item) {
             $available = $item->variant->sellableQuantity() >= $item->quantity;
             $subtotal = $available ? $item->quantity * $item->variant->price_minor : 0;
             $total += $subtotal;
+            if ($available) {
+                $couponLines[$item->variant_id] = [
+                    'category_id' => $item->variant->product->category_id,
+                    'quantity' => $item->quantity,
+                    'subtotal' => $subtotal,
+                ];
+            }
             $lines[] = ['item' => $item, 'available' => $available, 'subtotal' => $subtotal];
         }
 
-        return ['lines' => $lines, 'total' => $total];
+        return compact('lines', 'total', 'couponLines');
     }
 }

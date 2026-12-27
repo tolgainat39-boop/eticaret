@@ -20,3 +20,4 @@
 - Katalog markaları ve marka filtresi.
 - Kategori ağacı, alt dal filtreleme, ürün kategori yolu ve varyasyon bazlı fiyat aralığı eklendi.
 - Sabit tutar, yüzde ve ücretsiz kargo kuponları ile sipariş ve iade indirimi kaydı.
+- Kuponlar için SKU ve kategori kapsamı, asgari uygun ürün adedi ve üst sepet tutarı.

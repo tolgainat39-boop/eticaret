@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Catalog\CategoryTree;
 use App\Domain\Catalog\Money;
+use App\Domain\Catalog\Variant;
 use App\Domain\Orders\Order;
 use App\Domain\Promotions\Coupon;
 use App\Models\User;
@@ -26,14 +28,16 @@ class CouponAdminController extends Controller
             ->when($code !== null, fn ($query) => $query->where('code', strtoupper($code ?? '')))
             ->latest('id')->paginate(20)->withQueryString();
 
-        return view('admin.coupons.index', compact('coupons', 'code') + ['coupon' => new Coupon]);
+        $coupon = new Coupon;
+
+        return view('admin.coupons.index', compact('coupons', 'code', 'coupon') + $this->formOptions($coupon));
     }
 
     public function edit(Coupon $coupon): View
     {
         $usage = Order::query()->where('coupon_id', $coupon->id)->latest('id')->paginate(20);
 
-        return view('admin.coupons.edit', compact('coupon', 'usage') + ['customerEmail' => $coupon->customer_id === null ? null : User::query()->find($coupon->customer_id)?->email]);
+        return view('admin.coupons.edit', compact('coupon', 'usage') + ['customerEmail' => $coupon->customer_id === null ? null : User::query()->find($coupon->customer_id)?->email] + $this->formOptions($coupon));
     }
 
     public function save(Request $request, ?Coupon $coupon = null): RedirectResponse
@@ -46,6 +50,14 @@ class CouponAdminController extends Controller
             'fixed_value' => ['required_if:kind,fixed', ...$money],
             'percent' => ['required_if:kind,percent', 'nullable', 'integer', 'between:1,100'],
             'minimum' => $money,
+            'maximum' => $money,
+            'minimum_quantity' => ['nullable', 'integer', 'between:1,9999'],
+            'include_skus' => ['nullable', 'string', 'max:8192'],
+            'exclude_skus' => ['nullable', 'string', 'max:8192'],
+            'include_categories' => ['nullable', 'array', 'list', 'max:100'],
+            'include_categories.*' => ['bail', 'required', 'integer', 'distinct', 'exists:categories,id'],
+            'exclude_categories' => ['nullable', 'array', 'list', 'max:100'],
+            'exclude_categories.*' => ['bail', 'required', 'integer', 'distinct', 'exists:categories,id'],
             'maximum_discount' => $money,
             'limit_total' => ['nullable', 'integer', 'between:1,100000'],
             'limit_per_customer' => ['nullable', 'integer', 'between:1,100000'],
@@ -63,13 +75,28 @@ class CouponAdminController extends Controller
             throw ValidationException::withMessages(['fixed_value' => 'Sabit indirim sıfırdan büyük olmalıdır.']);
         }
 
+        $minimum = Money::fromDecimal($data['minimum'] ?? '0');
+        $maximum = isset($data['maximum']) ? Money::fromDecimal($data['maximum']) : null;
+        if ($maximum !== null && $maximum < max(1, $minimum)) {
+            throw ValidationException::withMessages(['maximum' => 'Üst sepet sınırı sıfırdan büyük ve alt sınıra eşit veya daha yüksek olmalıdır.']);
+        }
+
+        $rules = [
+            'include_skus' => $this->variantIds($data['include_skus'] ?? '', 'include_skus'),
+            'exclude_skus' => $this->variantIds($data['exclude_skus'] ?? '', 'exclude_skus'),
+            'include_categories' => array_map('intval', $data['include_categories'] ?? []),
+            'exclude_categories' => array_map('intval', $data['exclude_categories'] ?? []),
+        ];
+
         try {
-            $saved = DB::transaction(function () use ($coupon, $data, $value, $request) {
+            $saved = DB::transaction(function () use ($coupon, $data, $value, $request, $rules, $minimum, $maximum) {
                 $target = $coupon === null ? new Coupon : Coupon::query()->lockForUpdate()->findOrFail($coupon->id);
                 $target->fill([
                     'code' => $data['code'] ?? $target->code ?? Str::upper(Str::random(16)),
                     'kind' => $data['kind'], 'value' => $value,
-                    'minimum_minor' => Money::fromDecimal($data['minimum'] ?? '0'),
+                    'minimum_minor' => $minimum, 'maximum_minor' => $maximum,
+                    'minimum_quantity' => $data['minimum_quantity'] ?? null,
+                    'product_rules' => array_filter($rules) ?: null,
                     'maximum_discount_minor' => isset($data['maximum_discount']) ? Money::fromDecimal($data['maximum_discount']) : null,
                     'limit_total' => $data['limit_total'] ?? null, 'limit_per_customer' => $data['limit_per_customer'] ?? null,
                     'customer_id' => isset($data['customer_email']) ? User::query()->where('email', $data['customer_email'])->firstOrFail()->id : null,
@@ -89,5 +116,38 @@ class CouponAdminController extends Controller
         }
 
         return to_route('admin.coupons.edit', $saved)->with('notice', 'Kupon kaydedildi.');
+    }
+
+    /** @return list<int> */
+    private function variantIds(string $input, string $field): array
+    {
+        $skus = array_values(array_unique(preg_split('/[\s,]+/', strtoupper($input), -1, PREG_SPLIT_NO_EMPTY) ?: []));
+        if (count($skus) > 100) {
+            throw ValidationException::withMessages([$field => 'En fazla 100 SKU girebilirsiniz.']);
+        }
+
+        $variants = Variant::query()->whereIn('sku', $skus)->pluck('id', 'sku');
+        $missing = array_diff($skus, $variants->keys()->all());
+        if ($missing !== []) {
+            throw ValidationException::withMessages([$field => 'Katalogda bulunmayan SKU var. Kodları kontrol edin.']);
+        }
+
+        return $variants->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function formOptions(Coupon $coupon): array
+    {
+        $tree = CategoryTree::load();
+        $rules = $coupon->product_rules ?? [];
+        $included = $rules['include_skus'] ?? [];
+        $excluded = $rules['exclude_skus'] ?? [];
+        $skus = Variant::query()->whereKey(array_unique([...$included, ...$excluded]))->pluck('sku', 'id');
+
+        return [
+            'categories' => $tree->options()->mapWithKeys(fn ($category) => [$category->id => $tree->label($category->id)]),
+            'includedSkus' => $skus->only($included)->implode(', '),
+            'excludedSkus' => $skus->only($excluded)->implode(', '),
+        ];
     }
 }

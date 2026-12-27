@@ -2,17 +2,21 @@
 
 namespace App\Domain\Promotions;
 
+use App\Domain\Catalog\CategoryTree;
 use App\Domain\Orders\Order;
 use Brick\Math\BigInteger;
 use Illuminate\Validation\ValidationException;
 
 class ApplyCoupon
 {
-    /** @return array{coupon_id: int|null, coupon_code: string|null, discount: int, shipping: int} */
-    public function price(?int $couponId, ?int $customer, int $subtotal, int $shipping, bool $lock = false): array
+    /**
+     * @param  array<int, array{category_id: int, quantity: int, subtotal: int}>  $lines
+     * @return array{coupon_id: int|null, coupon_code: string|null, discount: int, shipping: int, eligible: array<int, int>}
+     */
+    public function price(?int $couponId, ?int $customer, int $subtotal, int $shipping, bool $lock = false, array $lines = []): array
     {
         if ($couponId === null) {
-            return ['coupon_id' => null, 'coupon_code' => null, 'discount' => 0, 'shipping' => $shipping];
+            return ['coupon_id' => null, 'coupon_code' => null, 'discount' => 0, 'shipping' => $shipping, 'eligible' => []];
         }
 
         $coupon = Coupon::query()->when($lock, fn ($query) => $query->lockForUpdate())->find($couponId);
@@ -20,7 +24,33 @@ class ApplyCoupon
             || ($coupon->ends_at !== null && $coupon->ends_at <= now())
             || ($coupon->customer_id !== null && $coupon->customer_id !== $customer)
             || ($coupon->limit_per_customer !== null && $customer === null)
-            || $subtotal < $coupon->minimum_minor || $subtotal === 0) {
+            || $subtotal < $coupon->minimum_minor || ($coupon->maximum_minor !== null && $subtotal > $coupon->maximum_minor) || $subtotal === 0) {
+            $this->unavailable();
+        }
+
+        $rules = $coupon->product_rules ?? [];
+        $includeVariants = $rules['include_skus'] ?? [];
+        $excludeVariants = $rules['exclude_skus'] ?? [];
+        $includeCategories = $rules['include_categories'] ?? [];
+        $excludeCategories = $rules['exclude_categories'] ?? [];
+        $tree = $includeCategories !== [] || $excludeCategories !== [] ? CategoryTree::load() : null;
+        $eligible = [];
+        $quantity = 0;
+        foreach ($lines as $id => $line) {
+            $trail = array_map(fn ($category) => $category->id, $tree?->trail($line['category_id']) ?? []);
+            if (in_array($id, $excludeVariants, true) || array_intersect($trail, $excludeCategories) !== []) {
+                continue;
+            }
+            if (($includeVariants !== [] || $includeCategories !== [])
+                && ! in_array($id, $includeVariants, true) && array_intersect($trail, $includeCategories) === []) {
+                continue;
+            }
+
+            $eligible[$id] = $line['subtotal'];
+            $quantity += $line['quantity'];
+        }
+        $eligibleSubtotal = array_sum($eligible);
+        if ($eligible === [] || ($eligibleSubtotal === 0 && $coupon->kind !== 'shipping') || $quantity < ($coupon->minimum_quantity ?? 1)) {
             $this->unavailable();
         }
 
@@ -37,7 +67,7 @@ class ApplyCoupon
 
         $discount = match ($coupon->kind) {
             'fixed' => $coupon->value,
-            'percent' => $this->portion($subtotal, $coupon->value, 100),
+            'percent' => $this->portion($eligibleSubtotal, $coupon->value, 100),
             'shipping' => 0,
             default => $this->unavailable(),
         };
@@ -45,7 +75,8 @@ class ApplyCoupon
         return [
             'coupon_id' => $coupon->id,
             'coupon_code' => $coupon->code,
-            'discount' => min($subtotal, $coupon->maximum_discount_minor ?? $subtotal, $discount),
+            'discount' => min($eligibleSubtotal, $coupon->maximum_discount_minor ?? $eligibleSubtotal, $discount),
+            'eligible' => $eligible,
             'shipping' => $coupon->kind === 'shipping' ? 0 : $shipping,
         ];
     }

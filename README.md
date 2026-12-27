@@ -68,3 +68,5 @@ Teslim edilmiş ve ödenmiş sipariş için müşteri iade talebi açabilir. Sip
 **Katalog → Kategoriler** ekranından üst kategori seçerek alt dallar oluşturabilir ve taşıyabilirsiniz. Katalogda bir üst kategori seçildiğinde alt dalların ürünleri de sonuçlara girer. Fiyat aralığı ve stok birlikte seçildiğinde aynı varyasyonun iki koşulu da karşılaması gerekir.
 
 **Yönetim → Kuponlar** altında sabit tutar, yüzde veya ücretsiz kargo kuponu tanımlanabilir. Hesap başına limitli ya da kişiye atanmış kodlar giriş gerektirir. Ürün indirimi kargo bedeline uygulanmaz. Ücretsiz kargo eşiği indirim öncesi ürün toplamını kullanır.
+
+Kuponu SKU veya kategoriyle sınırlayabilirsiniz. Kategoriler alt kategorilerini kapsar ve hariç kuralları önceliklidir. Alt ve üst tutar sınırları indirim öncesi sepet ürün toplamına uygulanır. Asgari ürün adedi ve ürün indirimi uygun kalemler üzerinden hesaplanır.

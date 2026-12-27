@@ -28,7 +28,7 @@ class CartController extends Controller
             $baseShipping = $store->shippingForSubtotal($summary['total']);
             $invalidCoupon = false;
             try {
-                $price = $coupons->price($cart?->coupon_id, $user?->id, $summary['total'], $baseShipping);
+                $price = $coupons->price($cart?->coupon_id, $user?->id, $summary['total'], $baseShipping, lines: $summary['couponLines']);
             } catch (ValidationException) {
                 $price = $coupons->price(null, $user?->id, $summary['total'], $baseShipping);
                 $invalidCoupon = true;
@@ -55,7 +55,8 @@ class CartController extends Controller
                 if ($cart === null || $coupon === null) {
                     throw ValidationException::withMessages(['coupon' => 'Kupon bu sepet için geçerli değil.']);
                 }
-                $coupons->price($coupon->id, $user?->id, $service->summary($cart)['total'], 0);
+                $summary = $service->summary($cart);
+                $coupons->price($coupon->id, $user?->id, $summary['total'], 0, lines: $summary['couponLines']);
                 $cart->update(['coupon_id' => $coupon->id]);
             });
         } catch (ValidationException $error) {

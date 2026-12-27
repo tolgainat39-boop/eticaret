@@ -88,5 +88,11 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 
 - **C / 03, 05.3, 14:** Yönetimden sabit tutar, yüzde ve ücretsiz kargo kuponu oluşturulabilir ve durdurulabilir. Elle veya rastgele kod, başlangıç/bitiş, sepet alt sınırı, indirim üst sınırı, toplam ve hesap başına kullanım sınırı ve müşteri ataması hazır.
 - Sepette bir kupon uygulanır. Son tutar sipariş sırasında tekrar hesaplanır. Kupon kullanımı açık siparişte rezerve edilir, iptalde veya vadesi geçen havalede yeniden kullanılabilir. Tam ve kısmi iadede kullanım hakkı korunur ve ürün iadesi indirim sonrası bedeli kullanır.
-- **Açık:** Birleşik kuponlar, SKU/kategori dahil-hariç kuralları, ilk alışveriş ve grup kuralları, toplu üretim, hediye kartı, kampanya ve otomasyon entegrasyonu.
+- **Açık:** Birleşik kuponlar, ilk alışveriş ve grup kuralları, toplu üretim, hediye kartı, kampanya ve otomasyon entegrasyonu.
 - **Doğrulama:** SQLite ve MySQL 8.4'te ayrı ayrı 31 test ve 522 doğrulama. MySQL'de iki eşzamanlı sipariş aynı son kupon hakkı için çalıştırıldı. Tek sipariş ve tek stok düşümü doğrulandı. Mobil Chromium'da sepet, ödeme özeti ve sipariş fişi aynı indirimli tutarı gösterdi.
+
+### Kupon ürün kapsamı ve sepet sınırları
+
+- **C / 03, 05.3, 14:** Yönetimden SKU ve kategori dahil/hariç listeleri, üst sepet tutarı ve asgari uygun ürün adedi kaydedilir. Alt kategoriler kapsama girer. Hariç kuralları önceliklidir. SKU sonradan değişse de kural aynı varyasyona bağlı kalır.
+- Sepet ve sipariş aynı kapsamı hesaplar. Alt ve üst sepet sınırları indirim öncesi ürün toplamından, adet sınırı ve ürün indirimi uygun kalemlerden hesaplanır. Ücretsiz kargo uygun ürün içeren sepetin kargo bedeline uygulanır. Kural değişikliği eski ödeme özetini yeniden doğrulatır.
+- **Doğrulama:** PHP 8.4 ile `php artisan test --compact` SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 32 test ve 563 doğrulamayla geçti. Yeni HTTP sınaması hatalı yönetim girdilerini, alt kategori kapsamını, SKU değişimini, hariç tutmayı, adet ve tutar sınırlarını, eski ödeme özetini ve indirimli iade hesabını kapsar. Pint, Larastan ve `npm run build` geçti.

@@ -31,6 +31,7 @@ class PlaceOrder
         $products = Product::query()->whereKey($productIds)->orderBy('id')->when($lock, fn ($query) => $query->lockForUpdate())->get()->keyBy('id');
         $variants = Variant::query()->whereKey($variantIds)->orderBy('id')->when($lock, fn ($query) => $query->lockForUpdate())->get()->keyBy('id');
         $lines = [];
+        $couponLines = [];
         $subtotal = 0;
 
         foreach ($items as $item) {
@@ -40,7 +41,9 @@ class PlaceOrder
                 throw ValidationException::withMessages(['checkout' => 'Bazı ürünler artık mevcut değil. Sepetinizi güncelleyin.']);
             }
 
-            $subtotal += $item->quantity * $variant->price_minor;
+            $lineSubtotal = $item->quantity * $variant->price_minor;
+            $subtotal += $lineSubtotal;
+            $couponLines[$variant->id] = ['category_id' => $product->category_id, 'quantity' => $item->quantity, 'subtotal' => $lineSubtotal];
             $lines[] = [
                 'variant_id' => $variant->id,
                 'name' => $product->name,
@@ -55,7 +58,7 @@ class PlaceOrder
             throw ValidationException::withMessages(['checkout' => 'Sipariş için sepetinize ürün ekleyin.']);
         }
 
-        $price = $this->coupons->price($cart->coupon_id, $cart->user_id, $subtotal, $store->shippingForSubtotal($subtotal), $lock);
+        $price = $this->coupons->price($cart->coupon_id, $cart->user_id, $subtotal, $store->shippingForSubtotal($subtotal), $lock, $couponLines);
         $shipping = $price['shipping'];
         $total = $subtotal - $price['discount'] + $shipping;
         if ($total === 0) {
@@ -65,11 +68,14 @@ class PlaceOrder
             throw ValidationException::withMessages(['checkout' => 'Sıfır tutarlı sipariş için bu ödeme yöntemi kullanılamıyor.']);
         }
 
+        $eligible = $price['eligible'];
+        unset($price['eligible']);
+        $eligibleSubtotal = array_sum($eligible);
         $cumulative = 0;
         $allocated = 0;
         foreach ($lines as &$line) {
-            $cumulative += $line['quantity'] * $line['unit_price_minor'];
-            $throughLine = $this->coupons->portion($price['discount'], $cumulative, $subtotal ?: 1);
+            $cumulative += $eligible[$line['variant_id']] ?? 0;
+            $throughLine = $this->coupons->portion($price['discount'], $cumulative, $eligibleSubtotal ?: 1);
             $line['discount_minor'] = $throughLine - $allocated;
             $allocated = $throughLine;
         }

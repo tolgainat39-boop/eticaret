@@ -338,6 +338,66 @@ class CheckoutTest extends TestCase
         $this->assertSame(3, $variant->refresh()->stock);
     }
 
+    public function test_admin_coupon_inclusions_exclusions_and_quantity_only_discount_eligible_lines(): void
+    {
+        $this->configureStore();
+        $named = $this->variant();
+        $parent = Category::query()->create(['name' => 'Giyim', 'slug' => 'giyim']);
+        $child = Category::query()->create(['name' => 'Gömlek', 'slug' => 'gomlek', 'parent_id' => $parent->id]);
+        $product = Product::query()->create(['name' => 'Gömlek', 'slug' => 'gomlek', 'category_id' => $child->id, 'status' => 'published']);
+        $allowed = $product->variants()->create(['sku' => 'SHIRT-1', 'name' => 'Beyaz', 'price_minor' => 10001, 'stock' => 3]);
+        $excluded = $product->variants()->create(['sku' => 'SHIRT-2', 'name' => 'Siyah', 'price_minor' => 12000, 'stock' => 3]);
+        $neutral = $named->product->variants()->create(['sku' => 'NEUTRAL', 'name' => 'Mavi', 'price_minor' => 9000, 'stock' => 3]);
+
+        $this->staff('marketing');
+        $fields = [
+            'code' => 'KAPSAM', 'kind' => 'percent', 'percent' => 10, 'enabled' => 1,
+            'include_skus' => 'test-01', 'exclude_skus' => 'SHIRT-2',
+            'include_categories' => [$parent->id], 'minimum_quantity' => 2, 'maximum' => '460,01',
+        ];
+        $this->post(route('admin.coupons.store'), ['include_skus' => 'UNKNOWN'] + $fields)->assertSessionHasErrors('include_skus');
+        $this->post(route('admin.coupons.store'), ['exclude_categories' => [999999]] + $fields)->assertSessionHasErrors('exclude_categories.0');
+        $this->post(route('admin.coupons.store'), ['minimum' => '470'] + $fields)->assertSessionHasErrors('maximum');
+        $this->post(route('admin.coupons.store'), $fields)->assertSessionHasNoErrors();
+        $coupon = Coupon::query()->sole();
+        $this->get(route('admin.coupons.edit', $coupon))->assertOk()->assertSee('Giyim / Gömlek')->assertSee('TEST-01');
+        $named->update(['sku' => 'RENAMED']);
+
+        $this->actingAs(User::factory()->create());
+        foreach ([$excluded, $allowed, $neutral] as $variant) {
+            $this->post(route('cart.add', $variant), ['quantity' => 1])->assertRedirect();
+        }
+        $this->post(route('cart.coupon.apply'), ['code' => 'KAPSAM'])->assertSessionHasErrors('coupon');
+        $this->post(route('cart.add', $named), ['quantity' => 1])->assertRedirect();
+        $this->post(route('cart.coupon.apply'), ['code' => 'KAPSAM'])->assertSessionHasNoErrors();
+        $this->get(route('cart.show'))->assertOk()->assertSee('435,01 ₺');
+        $key = $this->quoteKey();
+
+        $this->put(route('cart.update', $neutral), ['quantity' => 2])->assertRedirect();
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasErrors('coupon');
+        $this->put(route('cart.update', $neutral), ['quantity' => 1])->assertRedirect();
+
+        $rules = $coupon->product_rules;
+        $coupon->update(['product_rules' => $rules + ['exclude_categories' => [$child->id]]]);
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasErrors('coupon');
+        $this->assertDatabaseCount('orders', 0);
+        $coupon->update(['product_rules' => $rules, 'kind' => 'fixed', 'value' => 30000]);
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasErrors('checkout');
+        $this->assertDatabaseCount('orders', 0);
+
+        $key = $this->quoteKey();
+        $this->post(route('checkout.store'), $this->delivery($key))->assertSessionHasNoErrors();
+        $order = Order::query()->sole();
+        $items = $order->items()->get()->keyBy('sku');
+        $this->assertSame(25001, $order->discount_minor);
+        $this->assertSame(21000, $order->total_minor);
+        $this->assertSame(0, $items['SHIRT-2']->discount_minor);
+        $this->assertSame(0, $items['NEUTRAL']->discount_minor);
+        $this->assertSame(10001, $items['SHIRT-1']->discount_minor);
+        $this->assertSame(15000, $items['RENAMED']->discount_minor);
+        $this->assertSame(9000, $items['NEUTRAL']->refundMerchandise(1));
+    }
+
     private function configureStore(): void
     {
         StoreSettings::current()->forceFill([
