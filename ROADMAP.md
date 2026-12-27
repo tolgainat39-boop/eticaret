@@ -137,5 +137,5 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 ### Sürümlü kurulum paketi
 
 - **G / 15.1, 15.3:** Git revizyonundan kaynak ve derlenmiş varlıkları içeren arşiv oluşturulur. Paket sürümü ve kaynak commit'i kaydedilir. SHA-256 dosyası paketle üretilir. GitHub Actions paketi iş akışı çıktısı olarak saklar. Composer üretim bağımlılıklarını mevcut kilit dosyasından kurar.
-- **Doğrulama:** `v0.1.0-rc.1` yerel test paketi için checksum doğrulandı. SQLite üzerinde `bash install.sh` temiz kopyada iki kez çalıştı. İkinci çalıştırma anahtarı korudu ve bekleyen migration olmadığını bildirdi. Var olan veritabanı boş APP_KEY ile reddedildi. HTTP sağlık, mağaza ve giriş sayfaları ile derlenmiş varlık bağlantısı doğrulandı. Web kökünden `/.env` 404 döndü.
+- **Doğrulama:** `v0.1.0-rc.1` yerel test paketi için checksum doğrulandı. SQLite ve MySQL 8.4.13 üzerinde `bash install.sh` ayrı temiz kopyalarda ikişer kez çalıştı. İkinci çalıştırma anahtarı korudu ve bekleyen migration olmadığını bildirdi. Var olan veritabanı boş APP_KEY ile reddedildi. HTTP sağlık, mağaza ve giriş sayfaları ile derlenmiş varlık bağlantısı doğrulandı. Web kökünden `/.env` 404 döndü.
 - **Açık:** GitHub Release yayını, web sihirbazı, yükseltme ve yedekten dönüş ile gerçek Plesk kabulü.
