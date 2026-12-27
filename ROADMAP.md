@@ -133,3 +133,9 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - **C / 03, 14:** Hediye çeki bakiyesi kuponlardan ayrı saklanır. Üretim, harcama ve iptal iadeleri tutar ve kalan bakiyeyle hareket defterinde kaydedilir. Ham kod yalnızca üretim sonucunda döner. Sipariş iptali ve havale vadesinin dolması bakiyeyi sipariş durumuyla aynı işlemde geri yükler.
 - **Açık:** Yetkili çek oluşturma ekranı, sepete kod girme, ödeme tutarına bakiye uygulama ve kısmi iade dağıtımı. Hediye çeki henüz mağazada satışa açık değildir.
 - **Doğrulama:** PHP 8.4 ile SQLite ve MySQL 8.4.13 üzerinde ayrı ayrı 38 test ve 804 doğrulama geçti. Bakiye sınırı, kısmi harcama, geçersiz ve süresi dolan kod, tekrar harcama, gerçek sipariş iptali ve havale süresi sonunda bir kez bakiye iadesi sınandı. Pint, Larastan ve `npm run build` geçti.
+
+### Sürümlü kurulum paketi
+
+- **G / 15.1, 15.3:** Git revizyonundan kaynak ve derlenmiş varlıkları içeren arşiv oluşturulur. Paket sürümü ve kaynak commit'i kaydedilir. SHA-256 dosyası paketle üretilir. GitHub Actions paketi iş akışı çıktısı olarak saklar. Composer üretim bağımlılıklarını mevcut kilit dosyasından kurar.
+- **Doğrulama:** `v0.1.0-rc.1` yerel test paketi için checksum doğrulandı. SQLite üzerinde `bash install.sh` temiz kopyada iki kez çalıştı. İkinci çalıştırma anahtarı korudu ve bekleyen migration olmadığını bildirdi. Var olan veritabanı boş APP_KEY ile reddedildi. HTTP sağlık, mağaza ve giriş sayfaları ile derlenmiş varlık bağlantısı doğrulandı. Web kökünden `/.env` 404 döndü.
+- **Açık:** GitHub Release yayını, web sihirbazı, yükseltme ve yedekten dönüş ile gerçek Plesk kabulü.

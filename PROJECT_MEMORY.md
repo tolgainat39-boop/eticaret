@@ -8,7 +8,7 @@ Bağlayıcı kapsam [ana şartname](E-Ticaret-Ana-Proje-Sartnamesi.md), görev v
 - Mağaza adı, iletişim e-postası ve yeni müşteri kaydı admin panelinden yönetilir. Kayıt ayarı hem menüde hem HTTP rotalarında kullanılır. Ayar değişikliği denetim kaydı üretir.
 - Rol/izin altyapısı ve sahip yönetimli ekip ekranı hazır. Modül bağımlılıkları ve güvenli web kurulum başlangıcı açık. Canlı SMTP ve Plesk kabulü henüz açık. B–G kapsamı ve testleri ROADMAP.md içinde duruyor.
 - Kategori, ürün, varyasyon, stok hareketi, katalog araması, üye/misafir sepeti ve ürün SEO başlangıcı hazır. Kalan kabul ve altı görsel geliştirme raporunda.
-- CLI kurulum betiği ve DB ön denetimi hazır. Temiz SQLite kurulumu ve tekrar çalıştırma doğrulandı. Gerçek Plesk, web sihirbazı ve sürüm araçları açık.
+- CLI kurulum betiği ve DB ön denetimi hazır. Temiz SQLite kurulumu ve tekrar çalıştırma doğrulandı. Dağıtım paketi için `scripts/build-release.sh` ve `release-package.yml` kullanılır. Gerçek Plesk, web sihirbazı, güncelleme ve Release yayını açık.
 - Mağaza profili ve tema ayarları, koşul sayfaları ve kapıda ödeme yolu tamamlandı. Kalan sipariş işi harici ödeme, iade ve kargo adaptörleridir. Son test ve görseller geliştirme raporunda.
 - Ürün medyası, varyasyon görselleri, ortak mağaza menüsü ve sepet kargo özeti hazır. Güncel ekran görüntüleri geliştirme raporunda.
 - Havale/EFT, süre sonu stok iadesi, müşteri iade talebi ve mali iade kaydı, sipariş CSV çıktısı ve marka filtresi eklendi. Kart ve harici sağlayıcı kabulü açık.
