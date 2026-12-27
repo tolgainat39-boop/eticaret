@@ -1,0 +1,4 @@
+interface:
+  display_name: "Güvenlik denetimi yap"
+  short_description: "Güvenlik denetimi yap ve doğrula"
+  default_prompt: "$security-review ile bu projedeki ilgili görevi yürüt."

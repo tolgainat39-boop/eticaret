@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blade bileşenlerini yeniden kullan"
+  short_description: "Blade bileşenlerini yeniden kullan"
+  default_prompt: "$ui-component-reuse ile bu projedeki ilgili görevi yürüt."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Doğru kapsamda test çalıştır"
+  short_description: "Doğru kapsamda test çalıştır"
+  default_prompt: "$smart-testing ile bu projedeki ilgili görevi yürüt."

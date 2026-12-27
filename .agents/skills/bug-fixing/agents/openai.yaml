@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hata kaynağını düzelt"
+  short_description: "Hata kaynağını düzelt ve doğrula"
+  default_prompt: "$bug-fixing ile bu projedeki ilgili görevi yürüt."

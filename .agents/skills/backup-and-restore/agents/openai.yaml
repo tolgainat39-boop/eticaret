@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mağaza yedeğini doğrula"
+  short_description: "Mağaza yedeğini doğrula ve doğrula"
+  default_prompt: "$backup-and-restore ile bu projedeki ilgili görevi yürüt."

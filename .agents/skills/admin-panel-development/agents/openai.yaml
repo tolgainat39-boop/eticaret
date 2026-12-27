@@ -1,0 +1,4 @@
+interface:
+  display_name: "Yönetim iş akışı geliştir"
+  short_description: "Yönetim iş akışı geliştir"
+  default_prompt: "$admin-panel-development ile bu projedeki ilgili görevi yürüt."

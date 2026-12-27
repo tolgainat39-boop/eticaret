@@ -1,0 +1,4 @@
+interface:
+  display_name: "Depo belgelerini güncel tut"
+  short_description: "Depo belgelerini güncel tut"
+  default_prompt: "$documentation-manager ile bu projedeki ilgili görevi yürüt."

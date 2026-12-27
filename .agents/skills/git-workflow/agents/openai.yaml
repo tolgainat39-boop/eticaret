@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dal ve teslim geçmişini yönet"
+  short_description: "Dal ve teslim geçmişini yönet"
+  default_prompt: "$git-workflow ile bu projedeki ilgili görevi yürüt."

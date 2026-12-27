@@ -1,0 +1,4 @@
+interface:
+  display_name: "Performans darboğazını ölç"
+  short_description: "Performans darboğazını ölç"
+  default_prompt: "$performance-optimization ile bu projedeki ilgili görevi yürüt."

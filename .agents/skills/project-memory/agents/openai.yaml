@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proje hafızasını güncelle"
+  short_description: "Proje hafızasını güncelle"
+  default_prompt: "$project-memory ile bu projedeki ilgili görevi yürüt."

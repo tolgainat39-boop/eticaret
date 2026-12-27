@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ödeme uçlarını güvenli tut"
+  short_description: "Ödeme uçlarını güvenli tut"
+  default_prompt: "$payment-security ile bu projedeki ilgili görevi yürüt."

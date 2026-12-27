@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ticari kuralları uygula"
+  short_description: "Ticari kuralları uygula ve doğrula"
+  default_prompt: "$ecommerce-business-logic ile bu projedeki ilgili görevi yürüt."

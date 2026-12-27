@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO yüzeylerini doğrula"
+  short_description: "SEO yüzeylerini doğrula ve doğrula"
+  default_prompt: "$seo-management ile bu projedeki ilgili görevi yürüt."

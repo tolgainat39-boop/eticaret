@@ -1,0 +1,4 @@
+interface:
+  display_name: "Değişiklikleri kabul ölçütleriyle incele"
+  short_description: "Değişiklikleri kabul ölçütleriyle incele"
+  default_prompt: "$code-review ile bu projedeki ilgili görevi yürüt."

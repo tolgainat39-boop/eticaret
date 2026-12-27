@@ -1,0 +1,4 @@
+interface:
+  display_name: "Teslim görevlerini sırala"
+  short_description: "Teslim görevlerini sırala"
+  default_prompt: "$task-manager ile bu projedeki ilgili görevi yürüt."
