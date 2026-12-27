@@ -64,3 +64,5 @@ Yönetim panelinde **Mağaza ayarları** sayfasından firma ve iletişim bilgile
 **Yönetim → Sipariş ayarları** altında mağaza sahibi banka kaydından doğruladığı ticari hesabı ekleyebilir. Havale siparişinde alıcı hesabı ve son ödeme zamanı gösterilir. Finans, banka hareketini teyit ettikten sonra sipariş tutarını ve işlem referansını kaydeder. Vadesi geçen ödenmemiş havale stoklarını bırakmak için sunucuda Laravel zamanlayıcısını her dakika çalıştırın.
 
 Teslim edilmiş ve ödenmiş sipariş için müşteri iade talebi açabilir. Sipariş ekibi ürünü teslim alır ve yeniden satışa uygun adedi stoklara ekler. Finans, müşteriye yapılan ödemenin tutarını ve banka veya kasa işlem numarasını kaydeder.
+
+**Katalog → Kategoriler** ekranından üst kategori seçerek alt dallar oluşturabilir ve taşıyabilirsiniz. Katalogda bir üst kategori seçildiğinde alt dalların ürünleri de sonuçlara girer. Fiyat aralığı ve stok birlikte seçildiğinde aynı varyasyonun iki koşulu da karşılaması gerekir.

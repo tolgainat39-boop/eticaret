@@ -1,11 +1,12 @@
-@props(['product'])
+@props(['product', 'selectOffer' => false])
 @php
     $variant = $product->variants->sortBy('price_minor')->first();
     $available = $product->variants->contains(fn ($option) => $option->stock > 0);
     $cover = $product->coverImage;
+    $link = route('catalog.show', ['slug' => $product->slug, 'varyasyon' => $selectOffer ? $variant?->id : null]);
 @endphp
 <article class="store-product-card overflow-hidden rounded-[1.5rem] border bg-white">
-    <a href="{{ route('catalog.show', $product->slug) }}" aria-label="{{ $product->name }}" tabindex="-1" class="store-media relative block overflow-hidden">
+    <a href="{{ $link }}" aria-label="{{ $product->name }}" tabindex="-1" class="store-media relative block overflow-hidden">
         @if ($cover)
             <img src="{{ $cover->url($product->slug) }}" alt="{{ $cover->alt }}" loading="lazy" decoding="async" class="aspect-[5/4] w-full object-cover">
         @else
@@ -18,7 +19,7 @@
     <div class="p-5">
         <p class="store-ink text-xs font-bold tracking-wide">{{ $product->category->name }}</p>
         <h3 class="mt-1 text-lg font-bold leading-snug tracking-tight">
-            <a class="hover:underline" href="{{ route('catalog.show', $product->slug) }}">{{ $product->name }}</a>
+            <a class="hover:underline" href="{{ $link }}">{{ $product->name }}</a>
         </h3>
         @if ($variant)
             <p class="mt-4 font-bold tracking-tight">{{ $variant->formattedPrice() }}

@@ -116,6 +116,46 @@ class ProductMediaTest extends TestCase
         $this->post(route('admin.catalog.brands.store'), ['name' => 'Yetkisiz'])->assertForbidden();
     }
 
+    public function test_category_tree_groups_descendants_and_rejects_cycles(): void
+    {
+        $this->staff('catalog');
+        $this->post(route('admin.catalog.categories.store'), ['name' => 'Ev'])->assertRedirect();
+        $root = Category::query()->where('slug', 'ev')->sole();
+        $this->post(route('admin.catalog.categories.store'), ['name' => 'Mutfak', 'parent_id' => $root->id])->assertRedirect();
+        $child = Category::query()->where('slug', 'mutfak')->sole();
+        $this->post(route('admin.catalog.categories.store'), ['name' => 'Bardak', 'parent_id' => $child->id])->assertRedirect();
+        $leaf = Category::query()->where('slug', 'bardak')->sole();
+        $this->put(route('admin.catalog.categories.update', $root), ['name' => 'Ev', 'parent_id' => $leaf->id])
+            ->assertSessionHasErrors('parent_id');
+        $this->assertNull($root->refresh()->parent_id);
+        $this->get(route('admin.catalog.categories'))->assertOk()->assertSee('Ev / Mutfak / Bardak');
+
+        $included = $this->product('Dal ürünü', 'dal-urunu', 25000, 2);
+        $included->update(['category_id' => $leaf->id]);
+        $this->product('Başka dal', 'baska-dal', 25000, 2);
+        $this->get(route('catalog.index', ['category' => 'ev']))->assertOk()->assertSee('Dal ürünü')->assertDontSee('Başka dal');
+        $this->get(route('catalog.show', $included->slug))->assertOk()
+            ->assertSeeInOrder(['category=ev', 'category=mutfak', 'category=bardak'], false);
+        $this->put(route('admin.catalog.categories.update', $leaf), ['name' => 'Bardak', 'parent_id' => null])->assertRedirect();
+        $this->get(route('catalog.index', ['category' => 'ev']))->assertOk()->assertDontSee('Dal ürünü');
+    }
+
+    public function test_price_range_and_stock_must_match_the_same_variant(): void
+    {
+        $product = $this->product('Farklı stok', 'farkli-stok', 8000, 0);
+        $product->variants()->create(['name' => 'Pahalı', 'sku' => 'FARKLI-2', 'price_minor' => 32000, 'stock' => 1]);
+        $this->product('Uygun stok', 'uygun-stok', 9200, 2);
+
+        $this->get(route('catalog.index', ['min_price' => '75,50', 'max_price' => '100', 'in_stock' => 1]))
+            ->assertOk()->assertSee('Uygun stok')->assertDontSee('Farklı stok');
+        $this->get(route('catalog.index', ['max_price' => '100']))
+            ->assertOk()->assertSee('Farklı stok');
+        $this->get(route('catalog.index', ['min_price' => '300', 'sort' => 'price-asc']))
+            ->assertOk()->assertSee('320,00 ₺')->assertDontSee('80,00 ₺');
+        $this->get(route('catalog.index', ['min_price' => '100', 'max_price' => '10']))
+            ->assertSessionHasErrors('max_price');
+    }
+
     private function staff(string $role): void
     {
         $user = User::factory()->create([

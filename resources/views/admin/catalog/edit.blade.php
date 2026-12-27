@@ -34,7 +34,7 @@
                     <select id="category_id" name="category_id" class="rounded-lg border border-stone-400 bg-white px-3 py-2" required>
                         <option value="">Kategori seçin</option>
                         @foreach ($categories as $item)
-                            <option value="{{ $item->id }}" @selected((string) old('category_id', $product->category_id) === (string) $item->id)>{{ $item->name }}</option>
+                            <option value="{{ $item->id }}" @selected((string) old('category_id', $product->category_id) === (string) $item->id)>{{ $tree->label($item->id) }}</option>
                         @endforeach
                     </select>
                 </div>

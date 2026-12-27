@@ -4,14 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Domain\Catalog\Brand;
 use App\Domain\Catalog\Category;
+use App\Domain\Catalog\CategoryTree;
 use App\Domain\Catalog\Product;
 use App\Domain\Catalog\SaveProduct;
 use App\Domain\Catalog\StockMovement;
+use App\Domain\Store\StoreSettings;
 use App\Http\Requests\SaveProductRequest;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -28,18 +31,29 @@ class CatalogAdminController extends Controller
 
     public function categories(): View
     {
-        return view('admin.catalog.categories', ['categories' => Category::query()->orderBy('name')->paginate(20)]);
+        return view('admin.catalog.categories', ['categories' => Category::query()->orderBy('name')->paginate(20), 'tree' => CategoryTree::load()]);
     }
 
     public function saveCategory(Request $request, ?Category $category = null): RedirectResponse
     {
         $category ??= new Category;
-        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
-        $slug = $category->exists ? $category->slug : Str::slug($data['name']);
-        validator(['slug' => $slug], ['slug' => ['required', 'max:120', Rule::unique('categories')->ignore($category->getKey())]])->validate();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
+        ]);
 
         try {
-            $category->fill($data + ['slug' => $slug])->saveOrFail();
+            DB::transaction(function () use ($category, $data) {
+                StoreSettings::query()->lockForUpdate()->findOrFail(1);
+                $tree = CategoryTree::load();
+                if ($category->exists && isset($data['parent_id'])
+                    && in_array((int) $data['parent_id'], $tree->subtree($category->id), true)) {
+                    throw ValidationException::withMessages(['parent_id' => 'Kategori kendi altına veya alt kategorilerinden birine taşınamaz.']);
+                }
+                $slug = $category->exists ? $category->slug : Str::slug($data['name']);
+                validator(['slug' => $slug], ['slug' => ['required', 'max:120', Rule::unique('categories')->ignore($category->getKey())]])->validate();
+                $category->fill($data + ['slug' => $slug])->saveOrFail();
+            }, 3);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['name' => 'Bu kategori adresi zaten kullanılıyor.']);
         }
@@ -69,9 +83,11 @@ class CatalogAdminController extends Controller
 
     public function edit(?Product $product = null): View
     {
+        $tree = CategoryTree::load();
+
         return view('admin.catalog.edit', [
             'product' => $product?->load('variants') ?? new Product,
-            'categories' => Category::query()->orderBy('name')->get(),
+            'categories' => $tree->options(), 'tree' => $tree,
             'brands' => Brand::query()->orderBy('name')->get(),
             'movements' => $product === null ? null : StockMovement::query()->with('variant')
                 ->whereRelation('variant', 'product_id', $product->id)->latest('id')->paginate(15),

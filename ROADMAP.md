@@ -77,3 +77,9 @@ Test ortamında 10.000 ürün, 50.000 varyasyon, 100.000 sipariş ve 30 eşzaman
 - **B / 01, 05.2:** Marka oluşturma/düzenleme, ürüne marka atama, marka filtresi, marka araması ve ürün yapılandırılmış verisinde marka eklendi.
 - **Açık kabul:** Kart ve servis webhook'ları, gerçek taşıyıcı, vergi/fatura, otomasyonlar, web kurulum ve gerçek Plesk. Havale banka hareketi bağımsız olarak teyit edilmelidir. Vadesi geçtikten sonra gelen para için müşteri hizmetleri ve finans mutabakatı gerekir.
 - **Doğrulama:** PHP 8.4 ile SQLite ve MySQL 8.4 üzerinde ayrı ayrı 27 test ve 447 doğrulama. Pint, Larastan ve Vite geçti. Chromium'da havale, CSV, tahsilat, teslim ve kısmi iade doğrulandı.
+
+### Alt kategori ağacı ve fiyat aralığı
+
+- **B / 01, 02, 05.2:** Katalog ekibi üst kategori seçebilir ve kategoriyi başka bir dala taşıyabilir. Kendisine veya alt dalına taşıma engellenir. Üst kategori filtresi alt dalı kapsar ve ürün detayında kategori yolu görünür.
+- **B / 01:** Alt ve üst fiyat sınırı, stok ve fiyat sıralamasıyla birlikte çalışır. Katalog kartı eşleşen varyasyonun fiyatını gösterir. Kart bağlantısı fiyat veya stok filtresine uyan varyasyonu açar.
+- **Doğrulama:** SQLite ve MySQL 8.4 üzerinde 29 test ve 473 doğrulama. Chromium 390 ve 1280 pikselde üst kategori, fiyat ve stok filtreleri, kategori yolu ve yatay taşma kontrolleri geçti.

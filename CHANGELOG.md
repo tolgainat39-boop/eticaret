@@ -18,3 +18,4 @@
 - Sahip kontrollü havale/EFT, ödeme vadesi, stok bırakma ve banka mutabakatı.
 - Müşteri iade talepleri, stok iadesi, kısmi/tam finans iadesi ve sipariş CSV çıktısı.
 - Katalog markaları ve marka filtresi.
+- Kategori ağacı, alt dal filtreleme, ürün kategori yolu ve varyasyon bazlı fiyat aralığı eklendi.

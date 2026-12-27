@@ -17,7 +17,10 @@
     <nav aria-label="Ürün yolu" class="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-stone-600">
         <a class="hover:underline" href="{{ route('home') }}">Ana sayfa</a><span aria-hidden="true">›</span>
         <a class="hover:underline" href="{{ route('catalog.index') }}">Ürünler</a><span aria-hidden="true">›</span>
-        <a class="store-ink hover:underline" href="{{ route('catalog.index', ['category' => $product->category->slug]) }}">{{ $product->category->name }}</a>
+        @foreach ($categoryTrail as $categoryItem)
+            <a class="store-ink hover:underline" href="{{ route('catalog.index', ['category' => $categoryItem->slug]) }}">{{ $categoryItem->name }}</a>
+            @unless ($loop->last)<span aria-hidden="true">›</span>@endunless
+        @endforeach
     </nav>
     <article class="grid items-start gap-7 lg:grid-cols-[1.2fr_1fr] lg:gap-10">
         <section id="galeri" aria-label="Ürün galerisi">
